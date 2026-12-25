@@ -144,8 +144,9 @@ export function SabotageChapter({ text }: { text: string }) {
     return out;
   }, [qr, tried, text, ready]);
 
-  const run = (id: AttackId) => {
-    setCurrent(id);
+  /** The same button breaks the copy and brings it back. */
+  const toggle = (id: AttackId) => {
+    setCurrent(id === current ? null : id);
     setTried(new Set([...tried, id]));
   };
 
@@ -165,8 +166,8 @@ export function SabotageChapter({ text }: { text: string }) {
       title={t('Ахиллесова пята', 'The Achilles heel')}
       note={t('Четыре способа сломать код', 'Four ways to break a code')}
       lead={t(
-        'Запасные байты защищают текст, но не ориентиры, по которым камера его находит. Поэтому большой вырез в середине код переживёт, а маленькое пятно в углу его убьёт. Каждая кнопка портит копию твоего кода, а приговор выносит настоящий сканер.',
-        'Spare bytes protect the text but not the landmarks the camera finds it by. So a code survives a big hole in the middle, while a small stain in a corner kills it. Each button damages a copy of your code, and a real scanner gives the verdict.',
+        'Запасные байты защищают текст, но не ориентиры, по которым камера его находит. Поэтому большой вырез в середине код переживёт, а маленькое пятно в углу его убьёт. Каждая кнопка портит копию твоего кода, а повторное нажатие её чинит. Приговор выносит настоящий сканер.',
+        'Spare bytes protect the text but not the landmarks the camera finds it by. So a code survives a big hole in the middle, while a small stain in a corner kills it. Each button damages a copy of your code, and a second press repairs it. A real scanner gives the verdict.',
       )}
       deep={t(
         `Рид — Соломон покрывает только кодовые слова. У строки формата своя защита, BCH(15, 5), а у «глаз», полос синхронизации и тихой зоны защиты нет вовсе. Сейчас это версия ${qr.version}-${qr.level}, кодовых слов ${qr.codewords.length}.`,
@@ -185,7 +186,9 @@ export function SabotageChapter({ text }: { text: string }) {
                     const v = verdicts.get(a.id);
                     return (
                       <div key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                        <Button on={current === a.id} onClick={() => run(a.id)} className="w-full sm:w-80">{pick(t, a.label)}</Button>
+                        <Button strong={current === a.id} data-attack={a.id} onClick={() => toggle(a.id)} className="w-full sm:w-80">
+                          {current === a.id ? t('Вернуть как было', 'Undo the damage') : pick(t, a.label)}
+                        </Button>
                         <span className={v === undefined ? 'text-[15px] text-muted' : `text-[19px] font-semibold ${v ? 'text-ec' : 'text-damage'}`}>
                           {v === undefined ? t('не проверено', 'not tried yet') : v ? t('Выжил!', 'Survived!') : t('Сломан!', 'Broken!')}
                         </span>

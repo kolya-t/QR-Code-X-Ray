@@ -41,9 +41,11 @@ const status = p => p.locator('[role=status]').first().innerText().then(t=>t.rep
   // build to the end
   await p.getByRole('radio',{name:/Собери/}).click(); await p.getByRole('radio',{name:'2×',exact:true}).click(); await p.waitForTimeout(8500); s=await status(p); ok(`dpr${dpr} the build reaches the end`,s.startsWith('ЧИТАЕТСЯ')&&(await read(p))==='HELLO QR',s);
   // section 06
-  const verdict=async n=>{const btn=p.getByRole('button',{name:n});await btn.click();await p.waitForTimeout(120);return (await btn.locator('xpath=following-sibling::span').innerText())+' / '+(await p.locator('#sabotage [role=status]').innerText()).split('\n')[0]};
-  const v=[]; for(const n of [/Вырезать 25%/,/Закрасить один/,/1 полосу/,/обе полосы/,/тихую зону/]) v.push(await verdict(n));
+  const status06=async()=>(await p.locator('#sabotage [role=status]').innerText()).split('\n')[0];
+  const verdict=async id=>{const btn=p.locator(`[data-attack="${id}"]`);await btn.click();await p.waitForTimeout(120);return (await btn.locator('xpath=following-sibling::span').innerText())+' / '+await status06()};
+  const v=[]; for(const id of ['logo','eye','format1','format2','quiet']) v.push(await verdict(id));
   ok(`dpr${dpr} sabotage`,v.map(x=>x.startsWith('Выжил')&&x.includes('/ ЧИТАЕТСЯ')?1:x.startsWith('Сломан')&&x.includes('/ НЕ ЧИТАЕТСЯ')?0:'?').join('')==='10100',v.join(' ; '));
+  const quiet=p.locator('[data-attack="quiet"]'); const undo=await quiet.innerText(); await quiet.click(); await p.waitForTimeout(120); ok(`dpr${dpr} the same button repairs the code`,undo==='Вернуть как было'&&(await status06()).startsWith('ЧИТАЕТСЯ')&&(await quiet.innerText()).includes('тихую зону'),undo+' / '+await status06());
   // barcode and letters
   await p.getByRole('button',{name:/Цифра 5:/}).click(); ok(`dpr${dpr} the check digit catches an error`,(await p.locator('#barcode [role=status]').innerText())==='Ошибка замечена');
   const sc=[]; for(const n of ['Без царапины','По горизонтали','По вертикали']){ await p.getByRole('radio',{name:n}).click(); await p.waitForTimeout(80); sc.push((await p.locator('#barcode').getByText(/^(Читается|Не читается)$/).allInnerTexts()).map(t=>t==='Читается'?1:0).join('')); }
