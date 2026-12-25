@@ -267,8 +267,8 @@ const GAME_TEXT: Record<GameId, { label: Text; code: Text; frame: Text; rules: T
     code: { ru: 'QR-код с игрой «Змейка»', en: 'QR code holding the Snake game' },
     frame: { ru: 'Игра «Змейка», прочитанная из QR-кода', en: 'The Snake game read from the QR code' },
     rules: {
-      ru: 'Поворачивай стрелками или касайся поля с той стороны от головы, куда нужно свернуть. Сквозь края змейка проходит, а кусать себя ей нельзя.',
-      en: 'Turn with the arrow keys, or tap the side of the head you want to turn toward. The snake passes through the edges but must not bite itself.',
+      ru: 'На телефоне проведи пальцем туда, куда змейке ползти, или нажми на стрелку у края поля. На компьютере работают клавиши со стрелками. Сквозь края змейка проходит, а кусать себя ей нельзя.',
+      en: 'On a phone, swipe the way the snake should go, or tap an arrow at the edge of the field. On a computer, use the arrow keys. The snake passes through the edges but must not bite itself.',
     },
   },
   breakout: {
