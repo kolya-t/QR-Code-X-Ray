@@ -7,7 +7,7 @@ import { WHITE } from '../../lib/palette';
 import { usePainting } from '../../lib/usePainting';
 import { useScan } from '../../lib/useScan';
 import { bytes } from '../../lib/words';
-import { applyDamage, diagnose, emptyDamage, frameMatrix, healCodewords, readCodeword, sideOf, stampLogo } from '../../qr/damage';
+import { applyDamage, diagnose, emptyDamage, frameMatrix, healCodewords, isNegative, negativeOf, readCodeword, sideOf, stampLogo, type DamageLayer } from '../../qr/damage';
 import { EC_LEVELS, pickVersion, type EcLevel, type QrCode } from '../../qr/encoder';
 import { ScanStatus } from '../ScanStatus';
 import { Cite } from '../Sources';
@@ -37,7 +37,14 @@ export function BreakStand({ qr, level, onLevel }: Props) {
   /** Damaged bytes in the order they are rebuilt, and how many are done. */
   const [repair, setRepair] = useState<{ queue: number[]; done: number } | null>(null);
   useEffect(() => setRepair(null), [qr]);
-  const damage = useMemo(() => (repair ? healCodewords(qr, paint.damage, repair.queue.slice(0, repair.done)) : paint.damage), [qr, paint.damage, repair]);
+  /** A negative is repaired as a negative: the layer is turned over, healed and turned back. */
+  const negative = useMemo(() => isNegative(qr, paint.damage), [qr, paint.damage]);
+  const turn = (d: DamageLayer) => (negative ? negativeOf(d) : d);
+  const damage = useMemo(
+    () => (repair ? turn(healCodewords(qr, turn(paint.damage), repair.queue.slice(0, repair.done))) : paint.damage),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [qr, paint.damage, repair, negative],
+  );
   const { commit } = paint;
   useEffect(() => {
     if (!repair) return;
@@ -46,7 +53,7 @@ export function BreakStand({ qr, level, onLevel }: Props) {
       if (done < queue.length) setRepair({ queue, done: done + 1 });
       else {
         setRepair(null);
-        commit(emptyDamage(qr.size));
+        commit(turn(emptyDamage(qr.size)));
       }
     }, reduced ? 0 : done < queue.length ? pace(done, queue.length) : 500);
     return () => clearTimeout(timer);
@@ -101,7 +108,7 @@ export function BreakStand({ qr, level, onLevel }: Props) {
               <p className="text-center text-[16px] leading-snug" aria-live="off">
                 <b className="font-semibold">{t(`Байт ${word.index + 1}`, `Byte ${word.index + 1}`)}</b>
                 {t(': на картинке ', ': the picture says ')}
-                <span className="font-mono text-damage line-through">{readCodeword(qr, paint.damage, word.index)}</span>
+                <span className="font-mono text-damage line-through">{readCodeword(qr, turn(paint.damage), word.index)}</span>
                 {t(', по уцелевшим выходит ', ', the bytes that survived say ')}
                 <b className="font-mono font-semibold text-ec">{word.value}</b>
               </p>
@@ -127,7 +134,15 @@ export function BreakStand({ qr, level, onLevel }: Props) {
             <ScanStatus scan={scan} expected={qr.text} info={info} />
           </div>
           <p className="mt-2 text-[14px] leading-snug text-muted">
-            {t('Наведи камеру телефона прямо на экран: испорченный код прочитает и она.', 'Point your phone camera right at the screen: it reads the damaged code too.')}
+            {info.negative ? (
+              <>
+                {t('Негатив читают не все сканеры, в ZXing это отдельная настройка', 'Not every scanner reads a negative: in ZXing it is a separate option')}
+                <Cite id="inverted" />
+                {t('. Наведи на экран камеру телефона и проверь свою.', '. Point your phone camera at the screen and see if yours does.')}
+              </>
+            ) : (
+              t('Наведи камеру телефона прямо на экран: испорченный код прочитает и она.', 'Point your phone camera right at the screen: it reads the damaged code too.')
+            )}
           </p>
         </div>
 

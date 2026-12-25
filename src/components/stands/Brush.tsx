@@ -50,7 +50,9 @@ export function DamageMeter({ qr, info }: { qr: QrCode; info: Diagnosis }) {
   const worst = Math.max(...info.perBlock.map((b) => b.limit * 1.6), ...info.perBlock.map((b) => b.bad));
   const { flippedModules: changed, harmlessModules: harmless } = info;
   const notes = [
-    changed + harmless === 0
+    info.negative
+      ? t(`Цвета поменялись местами целиком, поэтому испорчены только клетки, которые отличаются от негатива. Их ${changed}.`, `The colors are swapped as a whole, so only the cells that differ from the negative are damaged: ${changed}.`)
+      : changed + harmless === 0
       ? t('Риска на шкале — предел.', 'The tick on the scale is the limit.')
       : t(`Сменили цвет: ${cells(changed, t)}`, `Cells that changed color: ${changed}`) +
         t(

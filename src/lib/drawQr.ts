@@ -1,4 +1,4 @@
-import { applyDamage, frameMatrix, type DamageLayer } from '../qr/damage';
+import { applyDamage, frameMatrix, isNegative, negativeOf, type DamageLayer } from '../qr/damage';
 import { QUIET_ZONE, type QrCode } from '../qr/encoder';
 import { DAMAGE, INK, mix, WHITE, xrayColor } from './palette';
 
@@ -70,7 +70,9 @@ export interface SymbolStyle {
 /** The symbol with its quiet zone and damage. */
 export function drawSymbol(ctx: Ctx, g: Geometry, qr: QrCode, style: SymbolStyle) {
   const { size } = qr;
-  const { side, cells } = style.damage;
+  // In a negative the damaged cells are the ones that differ from the negative.
+  const negative = isNegative(qr, style.damage);
+  const { side, cells } = negative ? negativeOf(style.damage) : style.damage;
   const framed = frameMatrix(qr.matrix, size);
   const seen = applyDamage(framed, style.damage);
   const lit = new Set(style.highlight);
@@ -87,7 +89,7 @@ export function drawSymbol(ctx: Ctx, g: Geometry, qr: QrCode, style: SymbolStyle
         if (dark) fillCell(ctx, g, row, col, '#000000');
         continue;
       }
-      const flipped = seen[i] !== framed[i];
+      const flipped = (seen[i] !== framed[i]) !== negative;
       let color: string | null = null;
       if (flipped) color = dark ? INK : WHITE;
       else if (inside && style.xray && !cells[i]) color = xrayColor(qr.modules[row * size + col].type, dark);

@@ -37,6 +37,7 @@ export function ScanStatus({ scan, expected, info, pending, reason, note }: Prop
   else if (!scan) cause = t('Сканер загружается.', 'The scanner is loading.');
   else if (reads) {
     if (note) cause = pick(t, note);
+    else if (info.negative) cause = t('Все цвета поменялись местами, это негатив. Сканер перевернул их обратно и прочитал текст.', 'All the colors are swapped: this is a negative. The scanner swapped them back and read the text.');
     else if (fixed > 0) cause = t('Потерянное восстановлено по запасным байтам.', 'The lost part was rebuilt from the spare bytes.');
     else cause = t('Сканер прочитал текст без ошибок.', 'The scanner read the text without errors.');
     if (fixed > 0) deep = t(`Рид — Соломон исправил ${words(fixed, t)}.`, `Reed–Solomon corrected ${words(fixed, t)}.`);

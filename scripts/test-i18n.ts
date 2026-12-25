@@ -54,6 +54,9 @@ for (const text of texts) {
         }
       }
     }
+    const flipped = emptyDamage(qr.size);
+    for (const m of qr.modules) flipped.cells[(m.row + 4) * side + m.col + 4] = Op.Invert;
+    layers.push(flipped);
     for (const layer of layers) {
       for (const cause of diagnose(qr, layer).causes) {
         for (const lang of ['ru', 'en'] as const) {

@@ -72,10 +72,10 @@ function photograph(grid: Uint8Array, side: number, { scale, turned }: Shot): { 
   return { gray, width };
 }
 
-/** Returns the decoded text, or null if the scanner read nothing. */
+/** Returns the decoded text, or null if the scanner read nothing. Like a phone, it also tries the picture with its colors swapped. */
 export function scanGrid(grid: Uint8Array, side: number, shot: Shot = { scale: 4, turned: false }): string | null {
   const { gray, width } = photograph(grid, side, shot);
-  return read(gray, width, width, OPTIONS);
+  return read(gray, width, width, { ...OPTIONS, tryInvert: true });
 }
 
 /** A ready RGBA frame, used by the style section. negative: look for light cells on dark. */

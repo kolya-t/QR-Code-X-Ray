@@ -47,6 +47,23 @@ export function applyDamage(framed: Uint8Array, damage: DamageLayer): Uint8Array
   return out;
 }
 
+const OPPOSITE = [Op.Invert, Op.Black, Op.White, Op.None];
+/** The layer that gives the same picture with its colors swapped. Applied twice, it gives the layer back. */
+export const negativeOf = (d: DamageLayer): DamageLayer => ({ side: d.side, cells: d.cells.map((op) => OPPOSITE[op]) });
+
+/**
+ * Whether the damage has turned the code into its negative: over two thirds of the cells changed color.
+ * Solid paint changes about half of them, and the spare never covers a third.
+ */
+export function isNegative(qr: QrCode, damage: DamageLayer): boolean {
+  let changed = 0;
+  for (const m of qr.modules) {
+    const op = damage.cells[framedIndex(qr, m)];
+    if (op === Op.Invert || (op === Op.White && m.value) || (op === Op.Black && !m.value)) changed++;
+  }
+  return changed * 3 > qr.modules.length * 2;
+}
+
 /** Moves the damage to a symbol of another size and keeps relative coordinates. */
 export function resampleDamage(d: DamageLayer, size: number): DamageLayer {
   const side = sideOf(size);
@@ -197,6 +214,8 @@ function wrongCodewords(qr: QrCode, framed: Uint8Array, seen: Uint8Array): Set<n
 }
 
 export interface Diagnosis {
+  /** The colors are swapped as a whole, and everything below is counted against the negative. */
+  negative: boolean;
   /** Modules whose color has changed. */
   flippedModules: number;
   /** Modules the brush went over without changing their color. */
@@ -250,7 +269,9 @@ function finderIntact(at: (r: number, c: number) => number, size: number, id: nu
   return good >= 4;
 }
 
-export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
+export function diagnose(qr: QrCode, painted: DamageLayer): Diagnosis {
+  const negative = isNegative(qr, painted);
+  const damage = negative ? negativeOf(painted) : painted;
   const { size } = qr;
   const side = sideOf(size);
   const framed = frameMatrix(qr.matrix, size);
@@ -289,7 +310,14 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
     }
   }
   const quietShare = quietDark / (side * side - size * size);
-  if (quietShare > 0.5) {
+  if (quietShare > 0.5 && negative) {
+    add(
+      'Код перевёрнут, а поле вокруг осталось белым: «глаза» слились с ним, и камера их не находит. Переверни и поле.',
+      'The code is flipped, but the margin around it is still white: the corner eyes blend into it, and the camera cannot find them. Flip the margin too.',
+      'Негативу нужна тёмная тихая зона.',
+      'A negative needs a dark quiet zone.',
+    );
+  } else if (quietShare > 0.5) {
     add(
       'Вокруг кода нет белой рамки: «глаза» слились с фоном, и камера их не находит.',
       'There is no white margin around the code: the corner eyes blend into the background, and the camera cannot find them.',
@@ -389,6 +417,7 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
   }
 
   return {
+    negative,
     flippedModules,
     harmlessModules,
     badCodewords,

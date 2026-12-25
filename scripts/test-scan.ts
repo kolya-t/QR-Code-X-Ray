@@ -4,7 +4,7 @@
  */
 import { byteCapacity, EC_LEVELS, encodeQr, utf8, type QrCode } from '../src/qr/encoder';
 import {
-  applyDamage, cutCenter, diagnose, emptyDamage, fillQuietZone, frameMatrix, Op, paintFinder,
+  applyDamage, cutCenter, diagnose, emptyDamage, fillQuietZone, frameMatrix, healCodewords, Op, paintFinder,
   paintDisc, sideOf, stampLogo, wipeFormat, type DamageLayer,
 } from '../src/qr/damage';
 import './load-scanner';
@@ -122,6 +122,37 @@ group('Four attacks of section 06 at level H', () => {
     for (const [name, d] of [
       ['eye', paintFinder(qr.size, 0)], ['format', wipeFormat(qr.size, [0, 1])], ['quiet zone', fillQuietZone(qr.size)],
     ] as const) expect(`the failure reason is named: ${name}`, diagnose(qr, d).causes.length > 0, true);
+  }
+});
+
+group('A negative: it scans, only what differs from it is damage, and the same spare applies', () => {
+  for (const level of EC_LEVELS) {
+    for (let version = 1; version <= 6; version++) {
+      const text = 'x7Q'.repeat(60).slice(0, byteCapacity(version, level));
+      const qr = encodeQr(text, level);
+      const name = `${version}-${level}`;
+      for (const extra of [0, 1]) {
+        const d = emptyDamage(qr.size);
+        d.cells.fill(Op.Invert);
+        if (!extra) expect(`${name} clean`, [scan(qr, d), diagnose(qr, d).badCodewords.size, diagnose(qr, d).flippedModules].join(), [text, 0, 0].join());
+        // The worst case for telling a negative: all eight cells of every damaged byte are back.
+        const left = qr.blocks.map((b, i) => b.correctable + (i === 0 ? extra : 0));
+        const lost = qr.codewords.filter((cw) => left[cw.block]-- > 0).map((cw) => cw.index);
+        const hit = healCodewords(qr, d, lost);
+        const info = diagnose(qr, hit);
+        expect(`${name} counter +${extra}`, [info.negative, info.badCodewords.size].join(), [true, info.correctable + extra].join());
+        expect(`${name} +${extra}`, scan(qr, hit), extra ? null : text);
+      }
+      const white = emptyDamage(qr.size);
+      for (const m of qr.modules) white.cells[(m.row + 4) * white.side + m.col + 4] = Op.Invert;
+      expect(`${name} with a white margin`, scan(qr, white), null);
+      expect(`${name} with a white margin: the reason`, diagnose(qr, white).causes[0].plain.en.startsWith('The code is flipped'), true);
+      for (const op of [Op.White, Op.Black]) {
+        const solid = emptyDamage(qr.size);
+        solid.cells.fill(op);
+        expect(`${name} solid ${op} is not a negative`, diagnose(qr, solid).negative, false);
+      }
+    }
   }
 });
 
