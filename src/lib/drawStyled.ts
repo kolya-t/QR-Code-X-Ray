@@ -11,7 +11,32 @@ export interface QrStyle {
   light: string;
   /** Сторона логотипа в клетках, 0 — без логотипа. */
   logo: number;
-  image: ImageBitmap | null;
+  image: HTMLCanvasElement | null;
+}
+
+/** Файл → холст не больше 512 пикселей. Через <img>, потому что createImageBitmap не открывает SVG. */
+export async function loadLogo(file: File): Promise<HTMLCanvasElement> {
+  const img = new Image();
+  img.src = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  await img.decode();
+  // У SVG без width и height собственного размера может не быть.
+  const w = img.naturalWidth || 512;
+  const h = img.naturalHeight || 512;
+  const k = 512 / Math.max(w, h);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(w * k));
+  canvas.height = Math.max(1, Math.round(h * k));
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  // Если браузер запретит читать такой холст, лучше узнать здесь, чем в сканере.
+  ctx.getImageData(0, 0, 1, 1);
+  return canvas;
 }
 
 /** Логотип занимает целое число клеток и стоит ровно по центру. */

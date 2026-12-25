@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Canvas, type Draw } from '../../lib/Canvas';
 import { geometry } from '../../lib/drawQr';
-import { contrast, drawStyled, logoCells, logoLayer, photograph, type QrStyle, type Shape } from '../../lib/drawStyled';
+import { contrast, drawStyled, loadLogo, logoCells, logoLayer, photograph, type QrStyle, type Shape } from '../../lib/drawStyled';
 import { pick, useT, type Text } from '../../lib/lang';
 import type { ScanResult } from '../../lib/useScan';
 import { diagnose } from '../../qr/damage';
@@ -51,7 +51,7 @@ export function StyleChapter({ text }: { text: string }) {
   const [dark, setDark] = useState(COLORS[1].dark);
   const [light, setLight] = useState(COLORS[1].light);
   const [share, setShare] = useState(28);
-  const [image, setImage] = useState<ImageBitmap | null>(null);
+  const [image, setImage] = useState<HTMLCanvasElement | null>(null);
   const [badFile, setBadFile] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
@@ -89,7 +89,7 @@ export function StyleChapter({ text }: { text: string }) {
     e.target.value = '';
     if (!picked) return;
     try {
-      setImage(await createImageBitmap(picked));
+      setImage(await loadLogo(picked));
       setBadFile(false);
       if (logo === 0) setShare(28);
     } catch {
