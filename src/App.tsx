@@ -9,6 +9,7 @@ import { SnakeChapter } from './components/chapters/SnakeChapter';
 import { StyleChapter } from './components/chapters/StyleChapter';
 import { SectionNav } from './components/SectionNav';
 import { Cite, Sources } from './components/Sources';
+import { Switch } from './components/ui';
 import { LangContext, TRANSLATE, type Lang } from './lib/lang';
 import { useSessionState } from './lib/session';
 import { applyStyle, isStyle, STYLE_IDS, STYLES, type StyleId } from './styles';
@@ -68,8 +69,16 @@ export function App() {
 
   return (
     <LangContext value={lang}>
+      <SectionNav lang={lang} look={style}>
+        <Switch label={t('Стиль страницы', 'Page style')} value={style} onChange={setStyle} options={STYLE_IDS.map((id) => ({ value: id, label: t(STYLES[id].name.ru, STYLES[id].name.en) }))} />
+        <Switch
+          label={t('Язык', 'Language')}
+          value={lang}
+          onChange={setLang}
+          options={[{ value: 'ru', label: 'RU', name: 'Русский', lang: 'ru' }, { value: 'en', label: 'EN', name: 'English', lang: 'en' }]}
+        />
+      </SectionNav>
       <Fragment key={style}>
-      <SectionNav lang={lang} onLang={setLang} />
       <Hero title={title} lead={lead} qr={qr} draft={draft} error={error} onText={setDraft} />
       <div className="sheet mx-auto max-w-[1560px] px-4 pb-24 sm:px-6 lg:px-8">
         <main>
@@ -96,11 +105,6 @@ export function App() {
         </footer>
       </div>
       </Fragment>
-      <div className="lab" role="radiogroup" aria-label={t('Стиль страницы', 'Page style')}>
-        {STYLE_IDS.map((id) => (
-          <button key={id} type="button" role="radio" aria-checked={id === style} onClick={() => setStyle(id)}>{t(STYLES[id].name.ru, STYLES[id].name.en)}</button>
-        ))}
-      </div>
     </LangContext>
   );
 }

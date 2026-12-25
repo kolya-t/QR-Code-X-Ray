@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { pick, useT, type Lang, type Text } from '../lib/lang';
 
 /** An empty id is the top of the page. The overview and the sources have no number. */
@@ -30,11 +30,14 @@ function currentSection(): string {
 
 interface Props {
   lang: Lang;
-  onLang: (lang: Lang) => void;
+  /** The page style: a new one has other fonts and heights. */
+  look: string;
+  /** Switches of the page: its style and language. */
+  children: ReactNode;
 }
 
-/** The bar that stays at the top while scrolling: sections and language. */
-export function SectionNav({ lang, onLang }: Props) {
+/** The bar that stays at the top while scrolling. On a phone the switches are a row above the sections, and that row scrolls away. */
+export function SectionNav({ lang, look, children }: Props) {
   const t = useT();
   const [active, setActive] = useState('');
   const strip = useRef<HTMLElement>(null);
@@ -56,14 +59,14 @@ export function SectionNav({ lang, onLang }: Props) {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, []);
+  }, [look]);
 
   // On a narrow screen the strip scrolls by itself to keep the current section visible.
   useEffect(() => {
     const box = strip.current;
     const link = box?.querySelector<HTMLElement>('[aria-current]');
     if (box && link) box.scrollTo({ left: link.offsetLeft - (box.clientWidth - link.offsetWidth) / 2, behavior: 'smooth' });
-  }, [active, lang]);
+  }, [active, lang, look]);
 
   const go = (e: MouseEvent, id: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -81,9 +84,9 @@ export function SectionNav({ lang, onLang }: Props) {
   };
 
   return (
-    <div className="nav sticky top-0 z-20 border-b border-ink bg-paper">
-      <div className="mx-auto flex h-11 max-w-[1560px] items-stretch pr-4 sm:px-6 lg:px-8">
-        <nav ref={strip} aria-label={t('Разделы', 'Sections')} className="relative flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
+    <div className="nav sticky -top-10 z-20 sm:top-0 border-b border-ink bg-paper">
+      <div className="mx-auto flex max-w-[1560px] flex-col-reverse sm:h-11 sm:flex-row sm:items-stretch sm:px-6 lg:px-8">
+        <nav ref={strip} aria-label={t('Разделы', 'Sections')} className="relative flex h-11 min-w-0 overflow-x-auto sm:h-auto sm:flex-1 [scrollbar-width:none]">
           {SECTIONS.map((s, i) => {
             const on = s.id === active;
             return (
@@ -100,21 +103,7 @@ export function SectionNav({ lang, onLang }: Props) {
             );
           })}
         </nav>
-        <div role="group" aria-label={t('Язык', 'Language')} className="flex shrink-0 items-stretch border-l border-rule pl-1">
-          {(['ru', 'en'] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              lang={l}
-              aria-pressed={lang === l}
-              aria-label={l === 'ru' ? 'Русский' : 'English'}
-              onClick={() => onLang(l)}
-              className={`px-2.5 font-mono text-[14px] uppercase -outline-offset-2 ${lang === l ? 'font-semibold underline decoration-2 underline-offset-4' : 'text-muted hover:text-ink'}`}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
+        <div className="flex h-10 shrink-0 justify-end divide-x divide-rule border-b border-rule pr-1.5 sm:h-auto sm:border-b-0 sm:border-l sm:pr-0">{children}</div>
       </div>
     </div>
   );

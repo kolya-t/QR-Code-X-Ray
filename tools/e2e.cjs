@@ -17,6 +17,8 @@ const status = p => p.locator(STAND+' [role=status]').innerText().then(t=>t.repl
   await p.goto('http://localhost:4173/'); await p.waitForTimeout(500);
   ok(`dpr${dpr} opens in English`,(await p.evaluate(()=>document.documentElement.lang+document.title))==='enQR Code X-Ray');
   await p.getByRole('button',{name:'Русский'}).click(); await p.reload(); await p.waitForTimeout(500); ok(`dpr${dpr} language choice survives a reload`,(await p.evaluate(()=>document.documentElement.lang))==='ru');
+  // the style switch sits in the top bar and survives a reload
+  const look=()=>p.evaluate(()=>document.documentElement.dataset.style); await p.getByRole('button',{name:'Чек',exact:true}).click(); const kept1=await look(); const focus=await p.evaluate(()=>document.activeElement.textContent); await p.reload(); await p.waitForTimeout(400); const kept2=await look(); await p.getByRole('button',{name:'Чертёж',exact:true}).click(); ok(`dpr${dpr} the style switch`,[kept1,focus,kept2,await look()].join()==='receipt,Чек,receipt,drawing',kept1+kept2+focus); await p.reload(); await p.waitForTimeout(400);
   // the first screen: the intro ends with a code that scans together with its marks
   const shot=async(q)=>{const bx=await p.locator(q).boundingBox();const [r]=await readBarcodes(new Blob([await p.screenshot({clip:{x:Math.max(0,bx.x-10),y:Math.max(0,bx.y-10),width:bx.width+20,height:bx.height+20}})]),{formats:['QRCode'],maxNumberOfSymbols:1});return r&&r.isValid?r.text:null};
   const again=p.getByRole('button',{name:'Показать ещё раз'}); await again.waitFor({timeout:12000}); const top='canvas[aria-label*="четыре части"]';
@@ -95,6 +97,8 @@ const status = p => p.locator(STAND+' [role=status]').innerText().then(t=>t.repl
  }));
 
  // smoothness: version 6, a continuous stroke and the build
+ // on a phone the switches scroll away and the sections stay
+ { const p=await b.newPage({viewport:{width:320,height:640}}); await p.goto('http://localhost:4173/'); await p.waitForTimeout(400); const at=()=>p.evaluate(()=>[...document.querySelectorAll('.nav nav, .nav [role=group]')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.top),r.left>=0&&r.right<=innerWidth]}).join(' ')); const before=await at(); await p.getByRole('link',{name:/Letters/}).first().click(); await settled(p); const after=await at(); ok('phone the top bar',before==='40,true 0,true 0,true'&&after==='0,true -40,true -40,true',before+' / '+after); await p.close(); }
  { const p=await b.newPage({viewport:{width:1440,height:900}}); await p.goto('http://localhost:4173/'); await p.getByRole('button',{name:'Русский'}).click(); await p.fill('#message','Съешь ещё этих мягких французс'.slice(0,29)); await p.waitForTimeout(300);
   const fps=()=>p.evaluate(()=>new Promise(r=>{const d=[];let l=performance.now();const t0=l;const f=n=>{const now=performance.now();d.push(now-l);l=now;now-t0<2000?requestAnimationFrame(f):r({fps:Math.round(d.length/2),p95:+d.sort((a,b)=>a-b)[Math.floor(d.length*.95)].toFixed(1)})};requestAnimationFrame(f)}));
   const mid=q=>p.locator(q).evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'})); await p.getByRole('radio',{name:/Собери/}).click(); await mid('#snake canvas'); await p.waitForTimeout(2800); console.log('build V6',await fps());

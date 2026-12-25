@@ -76,3 +76,32 @@ export function Swatch({ color, hollow }: { color: string; hollow?: boolean }) {
     />
   );
 }
+
+interface SwitchProps<T extends string> {
+  label: string;
+  value: T;
+  /** name: the full name when the label is an abbreviation. */
+  options: { value: T; label: string; name?: string; lang?: string }[];
+  onChange: (value: T) => void;
+}
+
+/** A quiet switch of the top bar: the chosen word is underlined. */
+export function Switch<T extends string>({ label, value, options, onChange }: SwitchProps<T>) {
+  return (
+    <div role="group" aria-label={label} className="flex items-stretch px-1">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          lang={o.lang}
+          aria-pressed={o.value === value}
+          aria-label={o.name}
+          onClick={() => onChange(o.value)}
+          className={`px-2.5 font-mono text-[14px] -outline-offset-2 ${o.value === value ? 'font-semibold underline decoration-2 underline-offset-4' : 'text-muted hover:text-ink'}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
