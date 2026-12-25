@@ -2,7 +2,7 @@
 
 **Open the site: https://kolya-t.github.io/QR-Code-X-Ray/**
 
-An interactive look inside a QR code, in English and Russian. Type your own text and the whole page takes that very code apart. An overview comes first, followed by nine short sections that go from the barcode to games stored inside a QR code. Each has something to try: X-ray a cell, build the code step by step, erase a part and see at once whether a real scanner still reads it, and finally read a code by hand.
+An interactive look inside a QR code, in English and Russian. Type your own text and the whole page takes that very code apart. An overview comes first, followed by eight short sections that go from the barcode to games stored inside a QR code. Each has something to try: X-ray a cell, build the code step by step, erase a part and see at once whether a real scanner still reads it.
 
 Built with Vite, React, TypeScript and Tailwind CSS. The QR encoder is written from scratch, and the scanner is [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) compiled to WebAssembly.
 
@@ -37,7 +37,7 @@ Every push to `main` is tested, built and published by GitHub Actions (`.github/
 | `src/components/Overview.tsx`, `TextField.tsx` | first screen: the text field, a camera finding the code, its four parts |
 | `src/components/SectionNav.tsx` | sticky section bar and the RU / EN switch |
 | `src/components/stands/` | what the reader plays with inside the sections: X-ray and build (03), eraser and repair (05) |
-| `src/components/chapters/` | sections 01–09: barcode, letters, snake, masks, spare bytes, weak spots, style, limits, reading a code by hand |
+| `src/components/chapters/` | sections 01–08: barcode, letters, snake, masks, spare bytes, weak spots, style, limits |
 
 ## Design decisions
 

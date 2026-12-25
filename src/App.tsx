@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { BarcodeChapter } from './components/chapters/BarcodeChapter';
-import { DecodeChapter } from './components/chapters/DecodeChapter';
 import { LettersChapter } from './components/chapters/LettersChapter';
 import { LimitsChapter } from './components/chapters/LimitsChapter';
 import { MasksChapter } from './components/chapters/MasksChapter';
@@ -82,7 +81,6 @@ export function App() {
           <SabotageChapter text={qr.text} />
           <StyleChapter text={qr.text} />
           <LimitsChapter />
-          <DecodeChapter />
           <Sources />
         </main>
 

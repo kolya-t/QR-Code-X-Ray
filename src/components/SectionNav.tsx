@@ -12,7 +12,6 @@ export const SECTIONS: { id: string; title: Text }[] = [
   { id: 'sabotage', title: { ru: 'Слабые места', en: 'Weak spots' } },
   { id: 'style', title: { ru: 'Стиль', en: 'Style' } },
   { id: 'limits', title: { ru: 'Пределы', en: 'Limits' } },
-  { id: 'read', title: { ru: 'Прочитай сам', en: 'Your turn' } },
   { id: 'sources', title: { ru: 'Источники', en: 'Sources' } },
 ];
 
