@@ -10,6 +10,7 @@ import { EC_LEVELS, encodeQr, pickVersion, utf8, type EcLevel } from '../../qr/e
 import { scanFrame } from '../../qr/scan';
 import { ScanStatus } from '../ScanStatus';
 import { Button, Segmented } from '../ui';
+import { Cite } from '../Sources';
 import { Chapter } from './Chapter';
 
 const COLORS: { name: Text; dark: string; light: string }[] = [
@@ -118,8 +119,16 @@ export function StyleChapter({ text }: { text: string }) {
         'You can recolor a code, round it off and put a logo in the middle. The scanner cares about three things: the cells are clearly darker than the background, the corner eyes are whole, and the logo hides no more than the spare bytes can bring back. Pick a look and see whether it still scans.',
       )}
       deep={t(
-        'Сканер ZXing получает яркость (0,30 R + 0,59 G + 0,11 B), считает порог отдельно для каждого небольшого участка и смотрит на центр каждого модуля. Поэтому круги почти не мешают, а оттенок сам по себе ничего не значит. Перед проверкой картинка здесь размывается, получает шум и неровный свет, как снимок камеры.',
-        'The ZXing scanner receives brightness (0.30 R + 0.59 G + 0.11 B), sets a separate threshold for each small region and samples the center of every module. That is why circles hardly matter and hue alone means nothing. Before the check, the picture here is blurred and given noise and uneven light, like a camera shot.',
+        <>
+          Сканер ZXing получает яркость (0,30 R + 0,59 G + 0,11 B)<Cite id="brightness" />, считает порог отдельно для каждого небольшого участка<Cite id="threshold" /> и смотрит на
+          центр каждого модуля<Cite id="sampling" />. Поэтому круги почти не мешают, а оттенок сам по себе ничего не значит. Негатив, светлое на тёмном, умеют читать не все
+          сканеры<Cite id="inverted" />. Перед проверкой картинка здесь размывается, получает шум и неровный свет, как снимок камеры.
+        </>,
+        <>
+          The ZXing scanner receives brightness (0.30 R + 0.59 G + 0.11 B)<Cite id="brightness" />, sets a separate threshold for each small region<Cite id="threshold" /> and samples
+          the center of every module<Cite id="sampling" />. That is why circles hardly matter and hue alone means nothing. Not every scanner reads a negative, light on
+          dark<Cite id="inverted" />. Before the check, the picture here is blurred and given noise and uneven light, like a camera shot.
+        </>,
       )}
     >
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">

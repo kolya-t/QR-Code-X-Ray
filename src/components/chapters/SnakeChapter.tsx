@@ -8,6 +8,7 @@ import { useT, type Translate } from '../../lib/lang';
 import { bytes } from '../../lib/words';
 import { BlockXor } from './BlockXor';
 import { EngNote, Term } from '../Engineering';
+import { Cite } from '../Sources';
 import { Chapter } from './Chapter';
 
 interface Token {
@@ -239,14 +240,24 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
       number="03"
       title={t('Как биты текут змейкой', 'How the bits snake through the code')}
       note={t('Укладка данных', 'Laying out the data')}
-      lead={t(
-        'Байты укладывают клетка за клеткой, начиная с правого нижнего угла: полосой в две клетки вверх, следующей полосой вниз, и так до левого края. «Глаза» и другие ориентиры змейка обходит. Сканер знает этот маршрут и читает клетки в том же порядке.',
-        'The bytes are laid down cell by cell from the bottom right corner: up in a strip two cells wide, down in the next strip, and so on to the left edge. The snake goes around the corner eyes and the other landmarks. The scanner knows this route and reads the cells in the same order.',
-      )}
-      deep={t(
-        'Внутри полосы бит ложится сначала вправо, потом влево, а вертикальную синхронизацию в столбце 6 змейка перешагивает целиком. Перед текстом идёт заголовок: 4 бита режима и 8 бит длины.',
-        'Within a strip a bit goes to the right cell first, then to the left one, and the snake skips the vertical timing pattern in column 6 entirely. A header comes before the text: 4 mode bits and 8 length bits.',
-      )}
+      lead={
+        <>
+          {t(
+            'Байты укладывают клетка за клеткой, начиная с правого нижнего угла: полосой в две клетки вверх, следующей полосой вниз, и так до левого края. «Глаза» и другие ориентиры змейка обходит. Сканер знает этот маршрут и читает клетки в том же порядке.',
+            'The bytes are laid down cell by cell from the bottom right corner: up in a strip two cells wide, down in the next strip, and so on to the left edge. The snake goes around the corner eyes and the other landmarks. The scanner knows this route and reads the cells in the same order.',
+          )}
+          <Cite id="route" />
+        </>
+      }
+      deep={
+        <>
+          {t(
+            'Внутри полосы бит ложится сначала вправо, потом влево, а вертикальную синхронизацию в столбце 6 змейка перешагивает целиком. Перед текстом идёт заголовок: 4 бита режима и 8 бит длины.',
+            'Within a strip a bit goes to the right cell first, then to the left one, and the snake skips the vertical timing pattern in column 6 entirely. A header comes before the text: 4 mode bits and 8 length bits.',
+          )}
+          <Cite id="placement" /><Cite id="encoding" />
+        </>
+      }
       aside={
         <div>
           <h3 className="text-[20px] leading-tight font-semibold">{active.title}</h3>

@@ -4,6 +4,7 @@ import { DATA, EC, STEEL, TYPE_COLOR } from '../../lib/palette';
 import { DM_SIZE, encodeDataMatrix } from '../../qr/dataMatrix';
 import { encodeQr, QUIET_ZONE } from '../../qr/encoder';
 import { EngNote } from '../Engineering';
+import { Cite } from '../Sources';
 
 const dmColor = () => ({ frame: STEEL, ticks: STEEL, data: DATA, ec: EC, fill: STEEL });
 const DM_QUIET = 1;
@@ -33,21 +34,21 @@ export function CanCode({ text }: { text: string }) {
         <h3 className="text-[22px] leading-tight font-semibold">{t('А что за код на банках и лекарствах?', 'What about the code on cans and medicine?')}</h3>
         <p className="mt-2">
           {t(
-            'Это Data Matrix, родственник QR-кода. Клетки и запас устроены похоже, но вместо трёх «глаз» у него сплошная рамка с двух сторон и пунктирная с двух других. Она занимает меньше места, поэтому такой код удобен для мелких вещей.',
-            'That is Data Matrix, a relative of the QR code. Its cells and spare bytes work in much the same way, but instead of three corner eyes it has a solid border on two sides and a dashed one on the other two. The border takes up less room, which suits small items.',
-          )}
+            'Это Data Matrix, ещё один двумерный код. Клетки и запас устроены почти как в QR, но вместо трёх «глаз» у него сплошная рамка с двух сторон и пунктирная с двух других. Она занимает меньше места, поэтому такой код удобен для мелких вещей.',
+            'That is Data Matrix, another two-dimensional code. Its cells and spare bytes work in much the same way as in a QR code, but instead of three corner eyes it has a solid border on two sides and a dashed one on the other two. The border takes up less room, which suits small items.',
+          )}<Cite id="dataMatrix" />
         </p>
         <p className="mt-3">
           {t(
             'Штрихкод одинаков у всех банок одного напитка, а в Data Matrix помещается ещё и личный номер банки. В России по нему отслеживают товары в системе «Честный знак».',
             'Every can of the same drink carries the same barcode, while Data Matrix has room for a serial number of that one can. Russia uses it this way to track goods such as drinks, medicine and shoes.',
-          )}
+          )}<Cite id="tracking" />
         </p>
         <EngNote className="mt-4">
           {t(
             `Здесь ECC 200, 14×14: 8 байт данных и 10 байт Рида — Соломона, чинит до 5 слов. Поле GF(256) задано полиномом 0x12D, а не 0x11D, как у QR. Маски нет. QR рядом: версия 1-M, ${qr.blocks[0].data.length} + ${qr.blocks[0].ec.length} байт.`,
             `This is ECC 200, 14×14: 8 data bytes and 10 Reed–Solomon bytes, up to 5 codewords fixed. GF(256) is built on the polynomial 0x12D rather than the 0x11D used by QR. There is no mask. The QR code next to it is version 1-M, ${qr.blocks[0].data.length} + ${qr.blocks[0].ec.length} bytes.`,
-          )}
+          )}<Cite id="fields" />
         </EngNote>
       </div>
       <div className="grid max-w-[34rem] items-end gap-x-6" style={{ gridTemplateColumns: `${dmSide}fr ${qrSide}fr` }}>

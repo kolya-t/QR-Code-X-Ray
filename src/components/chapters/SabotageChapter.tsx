@@ -8,6 +8,7 @@ import {
   type DamageLayer,
 } from '../../qr/damage';
 import { EC_LEVELS, encodeQr, pickVersion, utf8, type EcLevel, type QrCode } from '../../qr/encoder';
+import type { SourceId } from '../../data/sources';
 import { useScanner } from '../../lib/scanner';
 import { scanGrid } from '../../qr/scan';
 import { ScanStatus } from '../ScanStatus';
@@ -15,6 +16,7 @@ import { pick, useT, type Text, type Translate } from '../../lib/lang';
 import { bytes } from '../../lib/words';
 import { Button, Segmented } from '../ui';
 import { EngLine } from '../Engineering';
+import { Cite } from '../Sources';
 import { Chapter } from './Chapter';
 
 type AttackId = 'logo' | 'eye' | 'format1' | 'format2' | 'quiet';
@@ -31,6 +33,7 @@ interface Scenario {
   text: (qr: QrCode, t: Translate) => string;
   /** What the main text does not say: terms and figures for engineers. */
   deep: (qr: QrCode, t: Translate) => string;
+  sources?: SourceId[];
 }
 
 const SCENARIOS: Scenario[] = [
@@ -71,6 +74,7 @@ const SCENARIOS: Scenario[] = [
         'По трём поисковым узорам декодер строит систему координат. Коррекция ошибок начинается только после этого.',
         'The decoder builds its coordinate system from the three finder patterns. Error correction starts only after that.',
       ),
+    sources: ['placement'],
   },
   {
     title: { ru: 'Служебная запись (полоса формата)', en: 'The format note' },
@@ -88,6 +92,7 @@ const SCENARIOS: Scenario[] = [
         'Каждая копия — 15 бит: уровень коррекции, номер маски и проверочные биты BCH(15, 5), которые исправляют до 3 ошибок.',
         'Each copy is 15 bits: the correction level, the mask number and BCH(15, 5) check bits that fix up to 3 errors.',
       ),
+    sources: ['format', 'bch'],
   },
   {
     title: { ru: 'Белая рамка («тихая зона»)', en: 'The white margin (“quiet zone”)' },
@@ -102,6 +107,7 @@ const SCENARIOS: Scenario[] = [
         'Пропорция 1:1:3:1:1 находится, только если снаружи «глаза» есть белый край. Стандарт требует поля в 4 модуля.',
         'The 1:1:3:1:1 ratio can only be found when there is white outside the eye. The standard requires a margin of 4 modules.',
       ),
+    sources: ['placement', 'margin'],
   },
 ];
 
@@ -188,7 +194,7 @@ export function SabotageChapter({ text }: { text: string }) {
                   })}
                 </div>
                 <p className="mt-2.5 max-w-[62ch] text-[16px] leading-relaxed">{s.text(qr, t)}</p>
-                <EngLine className="mt-2 max-w-[62ch]">{s.deep(qr, t)}</EngLine>
+                <EngLine className="mt-2 max-w-[62ch]">{s.deep(qr, t)}{s.sources?.map((id) => <Cite key={id} id={id} />)}</EngLine>
               </li>
             );
           })}

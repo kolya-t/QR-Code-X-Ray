@@ -6,6 +6,7 @@ import { en } from '../../lib/words';
 import { utf8, type QrCode } from '../../qr/encoder';
 import { Button } from '../ui';
 import { Term } from '../Engineering';
+import { Cite } from '../Sources';
 import { Chapter } from './Chapter';
 
 const WEIGHTS = [128, 64, 32, 16, 8, 4, 2, 1];
@@ -45,10 +46,15 @@ export function LettersChapter({ qr }: { qr: QrCode }) {
         'Код может быть и цветным, но сканер про каждую клетку решает одно: тёмная она или светлая. Это два варианта, поэтому текст сначала переводят в нули и единицы. У каждого знака есть номер в общей таблице: у H это 72. Номер собирают из чисел 128, 64, 32, 16, 8, 4, 2 и 1. Число взяли — клетка чёрная, не взяли — белая. Клетка — это бит, восемь клеток — байт.',
         'A code can be in color, but the scanner decides just one thing about each cell: is it dark or light? That gives two options, so the text is first turned into zeros and ones. Every character has a number in a shared table: H is 72. That number is put together from 128, 64, 32, 16, 8, 4, 2 and 1. If a number is used, its cell is black; if not, it is white. One cell is a bit, and eight cells make a byte.',
       )}
-      deep={t(
-        'Таблица называется Юникод, а способ записи — UTF-8: первые 128 номеров занимают один байт и совпадают с ASCII. В знаке из нескольких байт старшие биты служебные: 110, 1110 или 11110 в первом байте и 10 в остальных. Поэтому случайная правка часто даёт несуществующий знак.',
-        'The table is called Unicode, and the way it is written down is UTF-8: the first 128 numbers take one byte and match ASCII. In a multi-byte character the leading bits are service bits: 110, 1110 or 11110 in the first byte and 10 in the rest. That is why a random edit often gives a character that does not exist.',
-      )}
+      deep={
+        <>
+          {t(
+            'Таблица называется Юникод, а способ записи — UTF-8: первые 128 номеров занимают один байт и совпадают с ASCII. В знаке из нескольких байт старшие биты служебные: 110, 1110 или 11110 в первом байте и 10 в остальных. Поэтому случайная правка часто даёт несуществующий знак.',
+            'The table is called Unicode, and the way it is written down is UTF-8: the first 128 numbers take one byte and match ASCII. In a multi-byte character the leading bits are service bits: 110, 1110 or 11110 in the first byte and 10 in the rest. That is why a random edit often gives a character that does not exist.',
+          )}
+          <Cite id="utf8" />
+        </>
+      }
     >
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,38rem)_minmax(0,11rem)_minmax(0,1fr)]">
         <div>

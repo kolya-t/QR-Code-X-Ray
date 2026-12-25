@@ -1,5 +1,6 @@
 /** The English version must not contain Cyrillic, and neither may have empty strings or undefined. */
 import { diagnose, emptyDamage, Op, stampLogo, type DamageLayer } from '../src/qr/damage';
+import { SOURCE_LIST, sourceTitle, sourceUrl } from '../src/data/sources';
 import { EC_LEVELS, encodeQr } from '../src/qr/encoder';
 import { describeModule } from '../src/lib/describe';
 import { TRANSLATE } from '../src/lib/lang';
@@ -12,6 +13,17 @@ function check(text: string, lang: 'ru' | 'en' | 'any', where: string) {
   if (!text || /undefined|NaN|\[object/.test(text)) errors.add(`${where}: empty or broken text “${text}”`);
   if (lang === 'en' && /[а-яё]/i.test(text)) errors.add(`${where}: Cyrillic in English “${text}”`);
   if (lang === 'ru' && !/[а-яё]/i.test(text)) errors.add(`${where}: no Russian text in “${text}”`);
+}
+
+// The list of sources: texts in both languages and one https address for each.
+const addresses = new Set<string>();
+for (const [id, s] of SOURCE_LIST) {
+  check(s.proves.ru, 'ru', `source ${id}`);
+  for (const text of [s.proves.en, s.by.en, sourceTitle(id).en]) check(text, 'en', `source ${id}`);
+  const { ru, en } = sourceUrl(id);
+  for (const url of [ru, en]) if (!url.startsWith('https://')) errors.add(`source ${id}: bad address ${url}`);
+  if (addresses.has(en)) errors.add(`source ${id}: the address is already in the list`);
+  addresses.add(en);
 }
 
 const texts = ['A', 'HELLO QR', 'https://example.com/demo', 'Crème brûlée', '☕ 5€', 'x'.repeat(40)];

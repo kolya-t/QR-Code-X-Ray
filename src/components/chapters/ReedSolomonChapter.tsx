@@ -5,6 +5,7 @@ import type { QrCode } from '../../qr/encoder';
 import { useT } from '../../lib/lang';
 import { bytes } from '../../lib/words';
 import { Button } from '../ui';
+import { Cite } from '../Sources';
 import { Chapter } from './Chapter';
 import { SpareSum } from './SpareSum';
 
@@ -182,6 +183,8 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
   const dataBytes = qr.blocks.reduce((a, x) => a + x.data.length, 0);
   const spareBytes = qr.blocks.reduce((a, x) => a + x.ec.length, 0);
   const limit = qr.blocks.reduce((a, x) => a + x.correctable, 0);
+  // In three small codes the standard keeps a few check bytes back, so it promises less than the math gives.
+  const promised = b.correctable - (['1-L', '1-M', '2-L'].includes(`${qr.version}-${qr.level}`) ? 1 : 0);
   return (
     <Chapter
       id="reed-solomon"
@@ -192,10 +195,15 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
         'К тексту добавляют запасные числа, вычисленные из него. Самый простой запас — сумма: если одно число пропало, его находят вычитанием. Но две пропажи сумма уже не вернёт. Чтобы пережить больше потерь, нужны запасные числа поумнее.',
         'Spare numbers, calculated from the text, are added to it. The simplest spare is a sum: if one number goes missing, subtraction brings it back. But a sum cannot bring back two. To survive bigger losses, the spare numbers have to be smarter.',
       )}
-      deep={t(
-        `Коды Рида — Соломона работают в поле GF(256) с полиномом 0x11D: сложение там — XOR, а результат любой операции снова помещается в байт. В твоём коде блок из ${b.data.length} байт данных задаёт полином степени ${b.data.length - 1}, а ${b.ec.length} проверочных байт позволяют исправить ⌊${b.ec.length} / 2⌋ = ${b.correctable} ошибок в неизвестных местах.`,
-        `Reed–Solomon codes work in the field GF(256) with the polynomial 0x11D: addition there is XOR, and the result of any operation fits in a byte again. In your code, a block of ${b.data.length} data bytes defines a polynomial of degree ${b.data.length - 1}, and ${b.ec.length} check bytes can fix ⌊${b.ec.length} / 2⌋ = ${b.correctable} errors at unknown positions.`,
-      )}
+      deep={
+        <>
+          {t(
+            `Коды Рида — Соломона работают в поле GF(256) с полиномом 0x11D: сложение там — XOR, а результат любой операции снова помещается в байт. В твоём коде блок из ${b.data.length} байт данных задаёт полином степени ${b.data.length - 1}, а ${b.ec.length} проверочных байт позволяют исправить ⌊${b.ec.length} / 2⌋ = ${b.correctable} ошибок в неизвестных местах.${promised < b.correctable ? ` Стандарт для такого маленького кода обещает ${promised}: так меньше риск прочитать его неверно.` : ''}`,
+            `Reed–Solomon codes work in the field GF(256) with the polynomial 0x11D: addition there is XOR, and the result of any operation fits in a byte again. In your code, a block of ${b.data.length} data bytes defines a polynomial of degree ${b.data.length - 1}, and ${b.ec.length} check bytes can fix ⌊${b.ec.length} / 2⌋ = ${b.correctable} errors at unknown positions.${promised < b.correctable ? ` For a code this small the standard promises ${promised}, which lowers the risk of a wrong reading.` : ''}`,
+          )}
+          <Cite id="parity" />
+        </>
+      }
     >
       <div className="grid gap-x-10 gap-y-3 border-t border-rule pt-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div>
@@ -216,7 +224,7 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
           {t(
             'Через три точки проходит только одна парабола. Три синие точки — данные, четыре зелёные поставлены на ту же кривую про запас. Сотри любые четыре из семи: оставшиеся три всё равно укажут на ту же параболу, а она — на пропавшие точки. Сотри пятую, и подойдёт бесконечно много кривых.',
             'Only one parabola passes through three given points. The three blue points are data; the four green ones sit on the same curve as spares. Erase any four of the seven: the three that remain still point to the same parabola, and it points to the missing ones. Erase a fifth, and infinitely many curves fit.',
-          )}
+          )}<Cite id="curve" />
         </p>
       </div>
       <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
@@ -289,14 +297,15 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
               {t(
                 <>
                   В настоящем коде кривая сложнее параболы, а числа считаются по особым правилам, чтобы каждое помещалось в байт. Та же идея защищает
-                  диски RAID-6 и передавала снимки с «Вояджера». На ней построена и <b className="font-semibold">схема Шамира</b> (Shamir’s Secret Sharing,
-                  основа MPC-кошельков): криптоключ прячут в кривой, а точки раздают разным людям. Любые трое вместе его восстановят, двое не узнают ничего.
+                  диски RAID-6<Cite id="raid" /> и помогала передавать данные с «Вояджера»<Cite id="voyager" />. На ней построена и{' '}
+                  <b className="font-semibold">схема Шамира</b> (Shamir’s Secret Sharing)<Cite id="shamir" />, которую используют некоторые
+                  криптокошельки<Cite id="wallets" />: ключ прячут в кривой, а точки раздают разным людям. Например, любые трое вместе его восстановят, а двое не узнают ничего.
                 </>,
                 <>
                   In a real code the curve is more complex than a parabola, and the arithmetic follows special rules so that every number fits in a byte. The
-                  same idea protects RAID-6 disks and carried images back from Voyager. <b className="font-semibold">Shamir’s Secret Sharing</b>, the basis of
-                  MPC wallets, is built on it too: a crypto key is hidden in the curve, and the points are handed to different people. Any three of them together can
-                  recover it, while two learn nothing.
+                  same idea protects RAID-6 disks<Cite id="raid" /> and helped carry data back from Voyager<Cite id="voyager" />.{' '}
+                  <b className="font-semibold">Shamir’s Secret Sharing</b><Cite id="shamir" />, used by some crypto wallets<Cite id="wallets" />, is built on it too: a key is
+                  hidden in the curve, and the points are handed to different people. For example, any three of them together can recover it, while two learn nothing.
                 </>,
               )}
             </p>

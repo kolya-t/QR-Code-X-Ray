@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { pick, useT, type Lang, type Text } from '../lib/lang';
 
-/** An empty id is the top of the page. Only sections have a number. */
+/** An empty id is the top of the page. The overview, the workbench and the sources have no number. */
 export const SECTIONS: { id: string; title: Text }[] = [
   { id: '', title: { ru: 'Обзор', en: 'Overview' } },
   { id: 'stand', title: { ru: 'Стенд', en: 'Try it' } },
@@ -13,6 +13,7 @@ export const SECTIONS: { id: string; title: Text }[] = [
   { id: 'sabotage', title: { ru: 'Слабые места', en: 'Weak spots' } },
   { id: 'style', title: { ru: 'Стиль', en: 'Style' } },
   { id: 'limits', title: { ru: 'Пределы', en: 'Limits' } },
+  { id: 'sources', title: { ru: 'Источники', en: 'Sources' } },
 ];
 
 /** The section being read: the last one whose top has risen into the upper third of the screen. */
@@ -94,7 +95,7 @@ export function SectionNav({ lang, onLang }: Props) {
                 onClick={(e) => go(e, s.id)}
                 className={`flex shrink-0 items-center gap-1.5 px-2.5 text-[15px] whitespace-nowrap -outline-offset-2 ${on ? 'bg-ink text-paper' : 'hover:bg-panel'}`}
               >
-                {i > 1 && <span className="font-mono text-[13px] opacity-70">0{i - 1}</span>}
+                {i > 1 && s.id !== 'sources' && <span className="font-mono text-[13px] opacity-70">0{i - 1}</span>}
                 {pick(t, s.title)}
               </a>
             );

@@ -5,6 +5,7 @@ import { DAMAGE, INK, PANEL, STEEL, WHITE, mix } from '../../lib/palette';
 import { MASK_FORMULAS, maskBit, type PenaltyReport, type QrCode } from '../../qr/encoder';
 import { pick, useT, type Text } from '../../lib/lang';
 import { Button } from '../ui';
+import { Cite } from '../Sources';
 import { Chapter } from './Chapter';
 
 type Rule = 1 | 2 | 3 | 4;
@@ -30,7 +31,7 @@ const RULES: { rule: Rule; title: Text; note: Text; score: (p: PenaltyReport) =>
   {
     rule: 4,
     title: { ru: 'Чёрного и белого не поровну', en: 'Black and white out of balance' },
-    note: { ru: '10 баллов за каждые 5% отклонения от половины', en: '10 points for every 5% away from half' },
+    note: { ru: '10 баллов за каждые полные 5% отклонения от половины', en: '10 points for every full 5% away from half' },
     score: (p) => p.n4,
   },
 ];
@@ -140,14 +141,24 @@ export function MasksChapter({ qr, onText }: { qr: QrCode; onText: (t: string) =
       number="04"
       title={t('Битва восьми масок', 'The battle of eight masks')}
       note={t('Зачем код переворачивает собственные клетки', 'Why the code flips its own cells')}
-      lead={t(
-        'Если уложить байты как есть, местами получаются сплошные пятна и узоры, похожие на «глаза», и камера на них сбивается. Поэтому часть клеток переворачивают по одному из восьми правил, их называют масками. Код строят со всеми, за плохие места начисляют штраф и берут вариант с наименьшей суммой. Номер маски записан в коде, и сканер переворачивает те же клетки обратно.',
-        'If the bytes are laid down as they are, solid blobs and shapes that look like corner eyes appear here and there, and they confuse the camera. So some of the cells are flipped following one of eight rules, called masks. The code is built with all eight, bad spots earn penalty points, and the lowest total wins. The mask number is stored in the code, and the scanner flips the same cells back.',
-      )}
-      deep={t(
-        'Переворот — это XOR с битом маски: повторный XOR с той же маской возвращает данные без потерь. Служебные узлы маска не трогает, а формат сам накрыт постоянной маской 0x5412, чтобы не получилось 15 нулей подряд.',
-        'Flipping is XOR with the mask bit: applying XOR with the same mask again returns the data unchanged. Function patterns are left alone, and the format string has a fixed mask of its own, 0x5412, so that it never turns into 15 zeros.',
-      )}
+      lead={
+        <>
+          {t(
+            'Если уложить байты как есть, местами получаются сплошные пятна и узоры, похожие на «глаза», и камера на них сбивается. Поэтому часть клеток переворачивают по одному из восьми правил, их называют масками. Код строят со всеми, за плохие места начисляют штраф и берут вариант с наименьшей суммой. Номер маски записан в коде, и сканер переворачивает те же клетки обратно.',
+            'If the bytes are laid down as they are, solid blobs and shapes that look like corner eyes appear here and there, and they confuse the camera. So some of the cells are flipped following one of eight rules, called masks. The code is built with all eight, bad spots earn penalty points, and the lowest total wins. The mask number is stored in the code, and the scanner flips the same cells back.',
+          )}
+          <Cite id="masking" />
+        </>
+      }
+      deep={
+        <>
+          {t(
+            'Переворот — это XOR с битом маски: повторный XOR с той же маской возвращает данные без потерь. Служебные узлы маска не трогает, а формат сам накрыт постоянной маской 0x5412, чтобы не получилось 15 нулей подряд.',
+            'Flipping is XOR with the mask bit: applying XOR with the same mask again returns the data unchanged. Function patterns are left alone, and the format string has a fixed mask of its own, 0x5412, so that it never turns into 15 zeros.',
+          )}
+          <Cite id="format" />
+        </>
+      }
     >
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
         {qr.masks.map((m) => {

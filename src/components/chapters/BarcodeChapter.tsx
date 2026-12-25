@@ -10,6 +10,7 @@ import { useScanner } from '../../lib/scanner';
 import { scanGrid } from '../../qr/scan';
 import { Button, Segmented } from '../ui';
 import { CanCode } from './CanCode';
+import { Cite } from '../Sources';
 import { Chapter } from './Chapter';
 
 const NUMBER = [4, 6, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 3];
@@ -110,14 +111,24 @@ export function BarcodeChapter() {
       number="01"
       title={t('От штрихкода к QR', 'From barcode to QR')}
       note={t('Та же идея, но в одну строку', 'The same idea in a single row')}
-      lead={t(
-        'Штрихкод на товаре тоже записывает данные чёрным и белым, но полосками в один ряд, и влезает в него 13 цифр. Последняя цифра контрольная: её вычисляют из остальных. Если сканер ошибся, сумма не сойдётся, и он это заметит.',
-        'A product barcode also stores data in black and white, but as bars in a single row, and it holds just 13 digits. The last one is a check digit, calculated from the others. If the scanner misreads something, the sum no longer adds up, and it notices.',
-      )}
-      deep={t(
-        'Правило EAN-13: цифры умножают по очереди на 1 и 3, и сумма должна делиться на 10. Каждая цифра занимает 7 полосок, а первая своих не имеет: её задаёт выбор одного из двух наборов рисунков для шести левых цифр.',
-        'The EAN-13 rule: multiply the digits by 1 and 3 in turn, and the sum must be divisible by 10. Each digit takes 7 bar widths, except the first one, which has no bars of its own: it is encoded by which of two pattern sets the six left-hand digits use.',
-      )}
+      lead={
+        <>
+          {t(
+            'Штрихкод на товаре тоже записывает данные чёрным и белым, но полосками в один ряд, и влезает в него 13 цифр. Последняя цифра контрольная: её вычисляют из остальных. Если сканер ошибся, сумма не сойдётся, и он это заметит.',
+            'A product barcode also stores data in black and white, but as bars in a single row, and it holds just 13 digits. The last one is a check digit, calculated from the others. If the scanner misreads something, the sum no longer adds up, and it notices.',
+          )}
+          <Cite id="checkDigit" />
+        </>
+      }
+      deep={
+        <>
+          {t(
+            'Правило EAN-13: цифры умножают по очереди на 1 и 3, и сумма должна делиться на 10. Каждая цифра занимает 7 полосок, а первая своих не имеет: её задаёт выбор одного из двух наборов рисунков для шести левых цифр.',
+            'The EAN-13 rule: multiply the digits by 1 and 3 in turn, and the sum must be divisible by 10. Each digit takes 7 bar widths, except the first one, which has no bars of its own: it is encoded by which of two pattern sets the six left-hand digits use.',
+          )}
+          <Cite id="ean" />
+        </>
+      }
     >
       <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
         <div>
@@ -187,7 +198,7 @@ export function BarcodeChapter() {
         <div className="mt-4 grid gap-x-10 gap-y-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div>
             <Barcode digits={NUMBER} scratch={scratch} />
-            <p className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4"><span className="text-[17px] font-semibold">{t('Штрихкод, 1974', 'Barcode, 1974')}</span><Verdict ok={barReads} /></p>
+            <p className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4"><span className="text-[17px] font-semibold">{t('Штрихкод, в магазинах с 1974 года', 'Barcode, in shops since 1974')}<Cite id="firstScan" /></span><Verdict ok={barReads} /></p>
             <p className="mt-1 text-[16px] leading-relaxed">
               {t(
                 'Высота полосок ничего не записывает, она и есть запас: лучу хватает одной целой строки. Но если полоска стёрта на всю высоту, взять её больше неоткуда.',
@@ -197,20 +208,20 @@ export function BarcodeChapter() {
           </div>
           <div>
             <Canvas draw={draw} label={t(`QR-код с числом ${text}`, `QR code holding ${text}`)} className="mx-auto block aspect-square w-full max-w-[22rem] border border-rule bg-white md:mx-0" />
-            <p className="mt-2 flex max-w-[22rem] flex-wrap items-baseline justify-between gap-x-4"><span className="text-[17px] font-semibold">{t('QR-код, 1994', 'QR code, 1994')}</span><Verdict ok={qrReads} /></p>
+            <p className="mt-2 flex max-w-[22rem] flex-wrap items-baseline justify-between gap-x-4"><span className="text-[17px] font-semibold">{t('QR-код, 1994 год', 'QR code, 1994')}</span><Verdict ok={qrReads} /></p>
             <p className="mt-1 text-[16px] leading-relaxed">
               {t(
                 'QR-код пишет данные и вширь, и ввысь: до 7089 цифр вместо 13. А запас в нём отдельный, он находит ошибки и исправляет их.',
                 'A QR code stores data both across and down: up to 7089 digits instead of 13. Its safety margin is separate, and it can locate mistakes and fix them.',
-              )}
+              )}<Cite id="capacity" />
             </p>
           </div>
         </div>
         <p className="mt-5 max-w-[80ch] text-[16px] leading-relaxed">
           {t(
-            'QR-код придумали в японской компании Denso Wave, чтобы следить за автодеталями на заводе: в штрихкод не помещалось всё нужное.',
-            'The QR code was invented at the Japanese company Denso Wave to track car parts in a factory: a barcode could not hold everything they needed.',
-          )}
+            'QR-код придумали в японской компании DENSO, чтобы следить за автодеталями на заводе: в прежние коды не помещалось всё нужное. Подразделение, где его создали, теперь называется DENSO WAVE.',
+            'The QR code was created at the Japanese company DENSO to track car parts in a factory: the older codes could not hold everything they needed. The division behind it is now called DENSO WAVE.',
+          )}<Cite id="history" />
         </p>
       </div>
 

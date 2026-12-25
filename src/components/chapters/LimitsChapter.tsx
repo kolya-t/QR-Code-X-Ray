@@ -3,6 +3,7 @@ import { EVENT_QR, GAMES, gameGrid, storedGrid, type GameId } from '../../data/g
 import { PHONE_TEXTS, phoneCode, WIFI_SAMPLE, wifiText } from '../../data/phoneCodes';
 import { Canvas, type Draw } from '../../lib/Canvas';
 import { drawPlain, geometry } from '../../lib/drawQr';
+import { SOURCES, type SourceId } from '../../data/sources';
 import { pick, useT, type Text, type Translate } from '../../lib/lang';
 import { WHITE } from '../../lib/palette';
 import { bytes, en, plural } from '../../lib/words';
@@ -12,6 +13,7 @@ import { useScanner } from '../../lib/scanner';
 import { scanGrid } from '../../qr/scan';
 import { Button, Segmented } from '../ui';
 import { EngLine, Term } from '../Engineering';
+import { Cite } from '../Sources';
 import { Chapter } from './Chapter';
 
 
@@ -21,7 +23,7 @@ const grouped = (n: number, t: Translate) =>
 
 const LINK = 'https://example.com/demo';
 
-const ITEMS: { name: Text; note: Text; size: number }[] = [
+const ITEMS: { name: Text; note: Text; size: number; source?: SourceId }[] = [
   { name: { ru: 'Ссылка', en: 'A link' }, note: { ru: LINK, en: LINK }, size: utf8(LINK).length },
   {
     name: { ru: 'Доступ к Wi-Fi', en: 'Wi-Fi access' },
@@ -31,8 +33,8 @@ const ITEMS: { name: Text; note: Text; size: number }[] = [
   { name: { ru: 'Игра «Змейка»', en: 'A Snake game' }, note: { ru: 'она в конце этого раздела', en: 'it is at the end of this section' }, size: GAMES.snake.bytes },
   { name: { ru: 'Страница на английском', en: 'A page of English' }, note: { ru: '1800 знаков, по байту на каждый', en: '1800 characters, one byte each' }, size: 1800 },
   { name: { ru: 'Страница на русском', en: 'A page of Russian' }, note: { ru: '1800 знаков, но буква занимает два байта', en: '1800 characters, but a letter takes two bytes' }, size: 3300 },
-  { name: { ru: '10 секунд MP3', en: '10 seconds of MP3' }, note: { ru: 'худшее качество, 8 кбит/с', en: 'the worst quality, 8 kbit/s' }, size: 10_000 },
-  { name: { ru: 'Песня на 3 минуты', en: 'A 3-minute song' }, note: { ru: 'обычное качество, 128 кбит/с', en: 'ordinary quality, 128 kbit/s' }, size: 2_880_000 },
+  { name: { ru: '10 секунд MP3', en: '10 seconds of MP3' }, note: { ru: 'худшее качество, 8 кбит/с', en: 'the worst quality, 8 kbit/s' }, size: 10_000, source: 'mp3' },
+  { name: { ru: 'Песня на 3 минуты', en: 'A 3-minute song' }, note: { ru: 'обычное качество, 128 кбит/с', en: 'ordinary quality, 128 kbit/s' }, size: 2_880_000, source: 'mp3' },
   { name: { ru: 'Фото с телефона', en: 'A phone photo' }, note: { ru: 'файл на 3 МБ', en: 'a 3 MB file' }, size: 3_000_000 },
 ];
 
@@ -66,7 +68,7 @@ function WhatFits() {
         </p>
       </div>
       <ul className="mt-4 border-t border-ink">
-        {ITEMS.map(({ name, note, size }) => {
+        {ITEMS.map(({ name, note, size, source }) => {
           const fits = size <= capacity;
           const codes = Math.ceil(size / capacity);
           return (
@@ -76,7 +78,7 @@ function WhatFits() {
             >
               <div>
                 <p className="text-[17px] leading-tight">{pick(t, name)}</p>
-                <p className="mt-0.5 text-[14px] leading-snug text-muted">{pick(t, note)}</p>
+                <p className="mt-0.5 text-[14px] leading-snug text-muted">{pick(t, note)}{source && <Cite id={source} />}</p>
               </div>
               <p className="self-start text-right text-[16px] leading-tight tabular-nums md:self-center">
                 {t(`${grouped(size, t)} ${plural(size, 'байт', 'байта', 'байт')}`, `${grouped(size, t)} bytes`)}
@@ -208,15 +210,15 @@ function WhatPhoneDoes() {
       <div className="mt-2 grid gap-x-10 gap-y-3 text-[17px] leading-[1.55] lg:grid-cols-2">
         <p className="max-w-[68ch]">
           {t(
-            'Сам код ничего не запускает, в нём лежит только текст. Телефон смотрит, как этот текст начинается, и предлагает действие: ссылку открыть, контакт сохранить. Всё незнакомое он покажет просто как текст. Поэтому игры ниже на телефоне не запустятся, и картинка из кода сама не выскочит.',
-            'The code itself runs nothing; it only holds text. The phone looks at how that text begins and offers an action: open a link, save a contact. Anything it does not recognize is shown as plain text. That is why the games below will not start on a phone, and why a picture cannot simply pop out of a code.',
-          )}
+            'Сам код ничего не запускает, в нём лежит только текст. Телефон смотрит, на что этот текст похож, и предлагает действие: ссылку открыть, контакт сохранить. Всё незнакомое он покажет просто как текст. Поэтому игры ниже на телефоне не запустятся, и картинка из кода сама не выскочит.',
+            'The code itself runs nothing; it only holds text. The phone looks at what that text resembles and offers an action: open a link, save a contact. Anything it does not recognize is shown as plain text. That is why the games below will not start on a phone, and why a picture cannot simply pop out of a code.',
+          )}<Cite id="contents" />
         </p>
         <p className="max-w-[68ch]">
           {t(
-            'Навести камеру на код безопасно. Опасным может быть сайт, на который ведёт ссылка, поэтому прочитай адрес, прежде чем открыть.',
-            'Pointing a camera at a code is safe. The site behind a link may not be, so read the address before you open it.',
-          )}
+            'Обычно телефон сначала показывает, что записано в коде, и ждёт твоего решения. Сайт, на который ведёт ссылка, может оказаться опасным, поэтому прочитай адрес, прежде чем открыть.',
+            'A phone usually shows what the code holds first and waits for you to decide. The site behind a link may be dangerous, so read the address before you open it.',
+          )}<Cite id="scam" />
         </p>
       </div>
 
@@ -235,7 +237,7 @@ function WhatPhoneDoes() {
         />
         <div className="max-w-[40rem]">
           <h4 className="text-[14px] text-muted">{t('Что сделает телефон', 'What the phone will do')}</h4>
-          <p className="mt-0.5 text-[17px] leading-snug" aria-live="polite">{pick(t, offer)}</p>
+          <p className="mt-0.5 text-[17px] leading-snug" aria-live="polite">{pick(t, offer)}{id === 'event' && <Cite id="eclipse" />}</p>
           {id === 'wifi' && (
             <div className="mt-4">
               <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
@@ -253,7 +255,8 @@ function WhatPhoneDoes() {
           <pre className="mt-1 border-l border-ink pl-3 font-mono text-[14px] leading-normal whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</pre>
           <p className="mt-1.5"><Term>{t(`Версия ${version}-${level}, ${bytes(utf8(text).length, t)}.`, `Version ${version}-${level}, ${bytes(utf8(text).length, t)}.`)}</Term></p>
           <p className="mt-4 text-[14px] leading-snug text-muted">
-            {t('На iPhone и на Android обычно хватает встроенной камеры, но многое зависит от телефона.', 'The built-in camera on an iPhone or Android is usually enough, but it depends on the phone.')}
+            {t('На iPhone', 'The built-in camera on an iPhone')}<Cite id="iphone" />{t(' и на Android', ' or Android')}<Cite id="android" />
+            {t(' обычно хватает встроенной камеры, но многое зависит от телефона.', ' is usually enough, but it depends on the phone.')}
           </p>
         </div>
       </div>
@@ -376,15 +379,16 @@ function WholeGame() {
               </p>
               <p>
                 {t(
-                  'Телефон ради безопасности не станет запускать программу прямо из кода и покажет только её текст. Здесь игру запускает сама страница.',
-                  'For safety, a phone will not run a program straight from a code: it will only show the text. Here the page itself runs the game.',
+                  'Для телефона программа в коде — просто текст, запускать её он не станет. Здесь игру запускает сама страница.',
+                  'To a phone, a program in a code is just text, so it will not run it. Here the page itself runs the game.',
                 )}
               </p>
               <p>
                 {t('В 2020 году программист MattKC уместил в один QR-код ', 'In 2020 the programmer MattKC fitted ')}
-                <a href="https://mattkc.com/etc/snakeqr/" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4 hover:no-underline">
+                <a href={SOURCES.mattkc.url} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4 hover:no-underline">
                   {t('«Змейку» для Windows', 'a Snake game for Windows')}
                 </a>
+                <Cite id="mattkc" />
                 {t('.', ' into a single QR code.')}
               </p>
             </div>
@@ -403,14 +407,24 @@ export function LimitsChapter() {
       number="08"
       title={t('Сколько влезает в QR-код', 'How much fits in a QR code')}
       note={t('От ссылки до целой игры', 'From a link to a whole game')}
-      lead={t(
-        'Самый большой QR-код состоит из 177×177 клеток и вмещает не больше 2953 байт. Это примерно полторы страницы английского текста или три секунды музыки в худшем качестве. Поэтому внутри почти всегда лежит ссылка, а сама музыка или видео хранятся в интернете.',
-        'The largest QR code is 177×177 cells and holds at most 2953 bytes. That is about a page and a half of English text, or three seconds of the worst-quality music. That is why there is almost always a link inside, and the music or video itself lives on the internet.',
-      )}
-      deep={t(
-        '2953 байта дают версия 40, байтовый режим и уровень L, на уровне H остаётся 1273. Стандарт разрешает разделить сообщение между несколькими кодами, не больше 16 (Structured Append). Вместе это около 47 КБ, но телефоны такие наборы почти не поддерживают.',
-        'The figure of 2953 bytes is for version 40, byte mode, level L; at level H it drops to 1273. The standard lets a message be split across up to 16 codes (Structured Append), about 47 KB in total, though few phones support it.',
-      )}
+      lead={
+        <>
+          {t(
+            'Самый большой QR-код состоит из 177×177 клеток и вмещает не больше 2953 байт. Это примерно полторы страницы английского текста или три секунды музыки в худшем качестве. Поэтому внутри почти всегда лежит ссылка, а сама музыка или видео хранятся в интернете.',
+            'The largest QR code is 177×177 cells and holds at most 2953 bytes. That is about a page and a half of English text, or three seconds of the worst-quality music. That is why there is almost always a link inside, and the music or video itself lives on the internet.',
+          )}
+          <Cite id="capacity" />
+        </>
+      }
+      deep={
+        <>
+          {t(
+            '2953 байта дают версия 40, байтовый режим и уровень L, на уровне H остаётся 1273. Стандарт разрешает разделить сообщение между несколькими кодами, не больше 16 (Structured Append). Вместе это около 47 КБ.',
+            'The figure of 2953 bytes is for version 40, byte mode, level L; at level H it drops to 1273. The standard lets a message be split across up to 16 codes (Structured Append), about 47 KB in total.',
+          )}
+          <Cite id="capacity" /><Cite id="split" />
+        </>
+      }
     >
       <WhatFits />
       <WhatPhoneDoes />

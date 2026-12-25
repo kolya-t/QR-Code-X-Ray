@@ -30,6 +30,7 @@ Every push to `main` is tested, built and published by GitHub Actions (`.github/
 | `src/lib/drawStyled.ts` | the styled code and its “photo” with blur, noise and uneven light |
 | `src/lib/` | canvas, symbol drawing, module descriptions, build timeline |
 | `src/styles/` | page styles: a palette, a first screen and CSS for each |
+| `src/data/sources.ts`, `src/components/Sources.tsx` | sources of the facts: a numbered link after a fact and the list at the end of the page |
 | `src/data/` | games stored in QR codes and texts for the phone camera; `scripts/make-game-qr.ts` builds the matrices |
 | `src/components/Overview.tsx` | first screen: a whole code and its four parts |
 | `src/components/SectionNav.tsx` | sticky section bar and the RU / EN switch |

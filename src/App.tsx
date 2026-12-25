@@ -9,6 +9,7 @@ import { SnakeChapter } from './components/chapters/SnakeChapter';
 import { StyleChapter } from './components/chapters/StyleChapter';
 import { HeroQrWorkbench } from './components/HeroQrWorkbench';
 import { SectionNav } from './components/SectionNav';
+import { Cite, Sources } from './components/Sources';
 import { LangContext, TRANSLATE, type Lang } from './lib/lang';
 import { useSessionState } from './lib/session';
 import { applyStyle, isStyle, STYLE_IDS, STYLES, type StyleId } from './styles';
@@ -78,13 +79,16 @@ export function App() {
           <SabotageChapter text={qr.text} />
           <StyleChapter text={qr.text} />
           <LimitsChapter />
+          <Sources />
         </main>
 
         <footer className="mt-20 border-t border-ink pt-4 text-[14px] leading-snug text-muted">
           <p className="max-w-[75ch]">
+            {t('Коды построены по стандарту ISO/IEC 18004', 'The codes follow the ISO/IEC 18004 standard')}<Cite id="standard" />
+            {t('. Проверяет их настоящий сканер, библиотека ZXing', '. They are checked by a real scanner, the ZXing library')}<Cite id="zxing" />
             {t(
-              'Коды построены по стандарту ISO/IEC 18004. Проверяет их настоящий сканер, библиотека ZXing: она видит только картинку. Всё считается в браузере, текст никуда не отправляется.',
-              'The codes follow the ISO/IEC 18004 standard. They are checked by a real scanner, the ZXing library, which sees only the picture. Everything runs in your browser, and your text is never sent anywhere.',
+              ': она видит только картинку. Всё считается в браузере, текст никуда не отправляется.',
+              ', which sees only the picture. Everything runs in your browser, and your text is never sent anywhere.',
             )}
           </p>
         </footer>

@@ -116,7 +116,7 @@ export function ReceiptHero({ title }: HeroProps) {
         <nav className="receipt-paper receipt-contents" aria-label={t('Содержание', 'Contents')}>
           <h2>{t('На этой странице', 'On this page')}</h2>
           <ol>
-            {SECTIONS.slice(1).map((s, i) => (
+            {SECTIONS.slice(1, -1).map((s, i) => (
               <li key={s.id}>
                 <a href={`#${s.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView(); }}>
                   <span>{pick(t, s.title)}</span>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { BuildClock, buildTimeline, drawBuild } from '../lib/buildTimeline';
 import { Canvas, useReducedMotion, type Draw } from '../lib/Canvas';
 import { codewordModules, describeModule, moduleAt, moduleOfDataBit } from '../lib/describe';
+import { Cite } from './Sources';
 import { pick, useT, type Text } from '../lib/lang';
 import { drawSymbol, geometry } from '../lib/drawQr';
 import { DAMAGE, WHITE } from '../lib/palette';
@@ -279,7 +280,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
             title: pickVersion(draftBytes, l) === null ? t('Текст не помещается на этом уровне', 'The text does not fit at this level') : undefined,
           }))}
         />
-        <p className="mt-1.5 text-[14px] leading-snug text-muted">{t('Сколько кода можно потерять. Чем выше уровень, тем больше запас и крупнее код.', 'How much of the code can be lost. A higher level means more spare bytes and a bigger code.')}</p>
+        <p className="mt-1.5 text-[14px] leading-snug text-muted">{t('Сколько кода можно потерять. Чем выше уровень, тем больше запас и крупнее код.', 'How much of the code can be lost. A higher level means more spare bytes and a bigger code.')}<Cite id="levels" /></p>
         <h3 className="mt-5 mb-2 text-[15px] font-semibold">
           {t('Из чего состоит код:', 'What the code is made of:')} {bytes(qr.codewords.length, t)}
         </h3>
