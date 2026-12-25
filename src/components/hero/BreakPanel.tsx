@@ -1,0 +1,92 @@
+import { Op, type Diagnosis } from '../../qr/damage';
+import type { QrCode } from '../../qr/encoder';
+import { DAMAGE } from '../../lib/palette';
+import { useDetail } from '../../lib/detail';
+import { pick, useT, type Text } from '../../lib/lang';
+import { bytes, cells, plural } from '../../lib/words';
+import { Button, Segmented } from '../ui';
+
+export type Brush = 'white' | 'black' | 'invert';
+export const BRUSH_OP: Record<Brush, Op> = { white: Op.White, black: Op.Black, invert: Op.Invert };
+
+interface Props {
+  qr: QrCode;
+  brush: Brush;
+  onBrush: (b: Brush) => void;
+  brushSize: number;
+  onBrushSize: (n: number) => void;
+  onUndo: () => void;
+  canUndo: boolean;
+  info: Diagnosis;
+}
+
+const BRUSHES: { value: Brush; label: Text }[] = [
+  { value: 'white', label: { ru: 'Белый ластик', en: 'White eraser' } },
+  { value: 'black', label: { ru: 'Чёрный маркер', en: 'Black marker' } },
+  { value: 'invert', label: { ru: 'Инверсия битов', en: 'Flip bits' } },
+];
+
+export function BreakPanel(p: Props) {
+  const { info, qr } = p;
+  const detail = useDetail();
+  const t = useT();
+  const blocks = qr.blocks.length;
+  const worst = Math.max(...info.perBlock.map((b) => b.limit * 1.6), ...info.perBlock.map((b) => b.bad));
+  const { flippedModules: changed, harmlessModules: harmless } = info;
+  const notes = [
+    changed + harmless === 0
+      ? t('Чёрная риска — предел.', 'The black tick is the limit.')
+      : t(`Сменили цвет: ${cells(changed, t)}`, `Cells that changed color: ${changed}`) +
+        (detail ? t(` (слов данных задето ${info.badData}, EC ${info.badEc})`, ` (data codewords hit: ${info.badData}, EC: ${info.badEc})`) : '') +
+        t(
+          `. Ещё ${cells(harmless, t)} ${plural(harmless, 'закрашена', 'закрашены', 'закрашены')} в свой же цвет, вреда от этого нет.`,
+          `. Painted in the color they already had: ${harmless}, and that does no harm.`,
+        ),
+    t('Байт — это 8 клеток, и одной неверной хватает, чтобы испортить его целиком.', 'A byte is 8 cells, and one wrong cell is enough to spoil it all.'),
+  ];
+  if (!detail && blocks > 1) {
+    const each = bytes(qr.blocks[0].correctable, t);
+    notes.push(t(`Длинный текст поделён на ${blocks} части, у каждой свой запас: ${each}.`, `Long text is split into ${blocks} parts, and each has its own margin: ${each}.`));
+  }
+
+  return (
+    <div>
+      <Segmented
+        label={t('Кисть', 'Brush')}
+        value={p.brush}
+        onChange={p.onBrush}
+        options={BRUSHES.map((b) => ({ value: b.value, label: pick(t, b.label) }))}
+        className="[&_button]:min-h-12"
+      />
+      <label className="mt-3 grid grid-cols-[auto_1fr_auto] items-center gap-3 text-[14px]">
+        {t('Размер кисти', 'Brush size')}
+        <input type="range" className="slider" min={1} max={7} step={1} value={p.brushSize} onChange={(e) => p.onBrushSize(Number(e.target.value))} />
+        <span className="w-[5.5rem] text-right font-mono">{cells(p.brushSize, t)}</span>
+      </label>
+      <Button onClick={p.onUndo} disabled={!p.canUndo} className="mt-2 w-full">{t('Отменить последнее действие', 'Undo the last step')}</Button>
+
+      <h3 className="mt-5 text-[15px] font-semibold">
+        {detail
+          ? blocks > 1 ? t(`Запас по блокам: у каждого из ${blocks} свой`, `Capacity by block: each of the ${blocks} has its own`) : t('Запас Рида — Соломона', 'Reed–Solomon capacity')
+          : t('Сколько байт испорчено', 'How many bytes are damaged')}
+      </h3>
+      <div className="mt-2 grid gap-2.5">
+        {info.perBlock.map((b, i) => (
+          <div key={i}>
+            <div className="flex justify-between font-mono text-[14px]">
+              <span>{detail ? t(`блок ${i + 1}`, `block ${i + 1}`) : blocks > 1 ? t(`часть ${i + 1}`, `part ${i + 1}`) : t('весь код', 'whole code')}</span>
+              <span style={b.bad > b.limit ? { color: DAMAGE, fontWeight: 600 } : undefined}>
+                {b.bad} {t('из', 'of')} {b.limit}{!detail && blocks === 1 ? t(' допустимых', ' allowed') : ''}
+              </span>
+            </div>
+            <div className="relative mt-1 h-3 border border-ink bg-white">
+              <div className="h-full bg-damage" style={{ width: `${(b.bad / worst) * 100}%` }} />
+              <div className="absolute -top-1 -bottom-1 w-[2px] bg-ink" style={{ left: `${(b.limit / worst) * 100}%` }} title={t('Предел коррекции', 'Correction limit')} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-[14px] leading-snug text-muted">{notes.join(' ')}</p>
+    </div>
+  );
+}

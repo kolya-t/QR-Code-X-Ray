@@ -1,0 +1,63 @@
+import { useT } from '../../lib/lang';
+import { INK, WHITE } from '../../lib/palette';
+import type { QrCode } from '../../qr/encoder';
+
+interface Props {
+  qr: QrCode;
+  /** Индексы модулей выбранного символа. */
+  cells: number[];
+  color: string;
+}
+
+/** Фигура символа крупно: биты до маски ⊕ узор маски = то, что напечатано в коде. */
+export function BlockXor({ qr, cells, color }: Props) {
+  const t = useT();
+  const mods = cells.map((i) => qr.modules[i]);
+  // Пустые строки и столбцы между частями фигуры сжимаем, чтобы она не мельчала.
+  const squeeze = (values: number[]) => {
+    const map = new Map<number, number>();
+    let at = 0;
+    let prev: number | null = null;
+    for (const v of [...new Set(values)].sort((a, b) => a - b)) {
+      if (prev !== null) at += v - prev > 1 ? 1.6 : 1;
+      map.set(v, at);
+      prev = v;
+    }
+    return { map, length: at + 1 };
+  };
+  const rows = squeeze(mods.map((m) => m.row));
+  const cols = squeeze(mods.map((m) => m.col));
+
+  const figure = (title: string, fill: (k: number) => string, text: (k: number) => string) => (
+    <figure className="min-w-0 flex-1">
+      <svg viewBox={`-0.1 -0.1 ${cols.length + 0.2} ${rows.length + 0.2}`} className="mx-auto block h-44 max-w-full" role="img" aria-label={title}>
+        {mods.map((m, k) => {
+          const bg = fill(k);
+          return (
+            <g key={cells[k]} transform={`translate(${cols.map.get(m.col)} ${rows.map.get(m.row)})`}>
+              <rect width={1} height={1} fill={bg} stroke={INK} strokeWidth={0.05} />
+              <text x={0.5} y={0.54} fontSize={0.58} fontWeight={600} textAnchor="middle" dominantBaseline="middle" fontFamily="IBM Plex Mono, monospace" fill={bg === WHITE ? INK : WHITE}>
+                {text(k)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption className="mt-2 text-center text-[14px] leading-snug">{title}</figcaption>
+    </figure>
+  );
+  const sign = (s: string) => <span className="h-44 content-center font-mono text-[24px]" aria-hidden>{s}</span>;
+
+  return (
+    <div className="mt-6">
+      <div className="flex max-w-[30rem] items-start gap-2 border border-rule bg-panel px-3 py-4">
+        {figure(t('биты знака', 'character bits'), (k) => (mods[k].raw ? color : WHITE), (k) => String(mods[k].raw))}
+        {sign('⊕')}
+        {figure(t(`маска ${qr.mask}`, `mask ${qr.mask}`), (k) => (mods[k].flipped ? '#5F5B52' : WHITE), (k) => (mods[k].flipped ? '1' : '0'))}
+        {sign('=')}
+        {figure(t('клетки в коде', 'cells in the code'), (k) => (mods[k].value ? INK : WHITE), (k) => String(mods[k].value))}
+      </div>
+      <p className="mt-2 text-[14px] leading-snug text-muted">{t('В готовом коде цвета другие: там, где в маске стоит 1, клетка переворачивается. О масках следующий раздел.', 'The finished code looks different: wherever the mask has a 1, the cell flips. Masks are the next section.')}</p>
+    </div>
+  );
+}

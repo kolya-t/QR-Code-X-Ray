@@ -1,0 +1,318 @@
+import { useCallback, useRef, useState, type PointerEvent } from 'react';
+import { Canvas, useReducedMotion, type Draw } from '../../lib/Canvas';
+import { DAMAGE, DATA, EC, INK, MUTED, RULE, WHITE } from '../../lib/palette';
+import type { QrCode } from '../../qr/encoder';
+import { useDetail } from '../../lib/detail';
+import { useT } from '../../lib/lang';
+import { bytes, words } from '../../lib/words';
+import { Button } from '../ui';
+import { Chapter } from './Chapter';
+import { SpareSum } from './SpareSum';
+
+/** y = −½x² + 4½x − 2: во всех семи точках целые значения 2, 5, 7, 8, 8, 7, 5. */
+const P = (x: number) => -0.5 * x * x + 4.5 * x - 2;
+const XS = [1, 2, 3, 4, 5, 6, 7];
+const NEED = 3;
+const PAD = { left: 34, right: 12, top: 14, bottom: 30 };
+const Y_MIN = -1;
+const Y_MAX = 11;
+const CURVES = 11;
+
+/**
+ * Отклонение возможной кривой от истинной: многочлен степени ≤ 2, равный нулю
+ * во всех уцелевших точках. Три точки не оставляют свободы — остаётся ноль.
+ */
+function wobble(x: number, kept: number[], phase: number, time: number): number {
+  const a = Math.sin(time * 1.1 + phase * 2.4);
+  const b = Math.cos(time * 0.8 + phase * 1.7);
+  if (kept.length >= NEED) return 0;
+  if (kept.length === 2) return a * 0.62 * (x - kept[0]) * (x - kept[1]);
+  if (kept.length === 1) return (x - kept[0]) * (a * 1.1 + b * 0.32 * (x - 4));
+  return a * 3.2 + b * 1.1 * (x - 4) + Math.sin(phase * 3.1 + time * 0.6) * 0.3 * (x - 4) ** 2;
+}
+
+export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
+  const reduced = useReducedMotion();
+  const detail = useDetail();
+  const t = useT();
+  const [erased, setErased] = useState<ReadonlySet<number>>(new Set([2, 5]));
+  const [hover, setHover] = useState<number | null>(null);
+  const spread = useRef(0);
+  const lastKept = useRef<number[]>(XS);
+
+  const kept = XS.filter((x) => !erased.has(x));
+  const solved = kept.length >= NEED;
+  const toggle = (x: number) => {
+    const next = new Set(erased);
+    if (!next.delete(x)) next.add(x);
+    setErased(next);
+  };
+
+  const draw = useCallback<Draw>(
+    (ctx, w, h, _dpr, now) => {
+      const time = reduced ? 3 : now / 1000;
+      const keptNow = XS.filter((x) => !erased.has(x));
+      const ok = keptNow.length >= NEED;
+      if (!ok) lastKept.current = keptNow;
+      const target = ok ? 0 : 1;
+      spread.current = reduced ? target : spread.current + (target - spread.current) * 0.14;
+      if (Math.abs(target - spread.current) < 0.002) spread.current = target;
+      const s = spread.current;
+
+      const iw = w - PAD.left - PAD.right;
+      const ih = h - PAD.top - PAD.bottom;
+      const X = (x: number) => PAD.left + ((x - 0.5) / 7) * iw;
+      const Y = (y: number) => PAD.top + ((Y_MAX - y) / (Y_MAX - Y_MIN)) * ih;
+      ctx.fillStyle = WHITE;
+      ctx.fillRect(0, 0, w, h);
+
+      if (hover !== null) {
+        ctx.fillStyle = '#F5F2EB';
+        ctx.fillRect(X(hover - 0.5), PAD.top, iw / 7, ih);
+      }
+      ctx.strokeStyle = RULE;
+      ctx.lineWidth = 1;
+      ctx.fillStyle = MUTED;
+      ctx.font = '13px "IBM Plex Mono", monospace';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'right';
+      for (let y = 0; y <= 10; y += 2) {
+        ctx.beginPath();
+        ctx.moveTo(PAD.left, Math.round(Y(y)) + 0.5);
+        ctx.lineTo(w - PAD.right, Math.round(Y(y)) + 0.5);
+        ctx.stroke();
+        ctx.fillText(String(y), PAD.left - 8, Y(y));
+      }
+      ctx.textAlign = 'center';
+      for (const x of XS) ctx.fillText(iw < 440 ? String(x) : `x = ${x}`, X(x), h - PAD.bottom / 2 + 1);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(PAD.left, PAD.top, iw, ih);
+      ctx.clip();
+      const curve = (offset: (x: number) => number) => {
+        ctx.beginPath();
+        for (let k = 0; k <= 90; k++) {
+          const x = 0.5 + (k / 90) * 7;
+          const y = Y(P(x) + offset(x));
+          if (k) ctx.lineTo(X(x), y);
+          else ctx.moveTo(X(x), y);
+        }
+      };
+      if (s > 0) {
+        for (let k = 0; k < CURVES; k++) {
+          curve((x) => s * wobble(x, lastKept.current, k, time));
+          ctx.strokeStyle = DAMAGE;
+          ctx.globalAlpha = 0.2 + 0.45 * s;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        // Куда могла бы попасть стёртая точка: пересечения пучка с её вертикалью.
+        ctx.fillStyle = DAMAGE;
+        ctx.globalAlpha = 0.7 * s;
+        for (const x of erased) {
+          for (let k = 0; k < CURVES; k++) ctx.fillRect(X(x) - 7, Y(P(x) + s * wobble(x, lastKept.current, k, time)) - 1, 14, 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (s < 1) {
+        ctx.globalAlpha = 1 - s;
+        curve(() => 0);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      const r = Math.max(8, Math.min(12, iw / 60));
+      for (const x of XS) {
+        const color = x <= NEED ? DATA : EC;
+        const px = X(x);
+        const py = Y(P(x));
+        const shape = () => {
+          ctx.beginPath();
+          if (x <= NEED) ctx.arc(px, py, r, 0, Math.PI * 2);
+          else ctx.rect(px - r * 0.9, py - r * 0.9, r * 1.8, r * 1.8);
+        };
+        ctx.lineWidth = 2;
+        if (!erased.has(x)) {
+          shape();
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.strokeStyle = WHITE;
+          ctx.stroke();
+          ctx.fillStyle = INK;
+          ctx.font = '600 16px "IBM Plex Mono", monospace';
+          ctx.fillText(String(P(x)), px, py - r - 13);
+        } else if (s < 1) {
+          ctx.globalAlpha = 1 - s;
+          shape();
+          ctx.fillStyle = WHITE;
+          ctx.fill();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = color;
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = INK;
+          ctx.font = '600 16px "IBM Plex Mono", monospace';
+          ctx.fillText(String(P(x)), px, py - r - 13);
+          ctx.globalAlpha = 1;
+        }
+        if (erased.has(x)) {
+          const by = Y(Y_MIN) - 14;
+          ctx.strokeStyle = DAMAGE;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(px - 5, by - 5); ctx.lineTo(px + 5, by + 5);
+          ctx.moveTo(px + 5, by - 5); ctx.lineTo(px - 5, by + 5);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    },
+    [erased, hover, reduced],
+  );
+
+  const pointX = (e: PointerEvent<HTMLCanvasElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(0.5 + ((e.clientX - box.left - PAD.left) / (box.width - PAD.left - PAD.right)) * 7);
+    return x >= 1 && x <= 7 ? x : null;
+  };
+
+  const b = qr.blocks[0];
+  const parts = qr.blocks.length;
+  const dataBytes = qr.blocks.reduce((a, x) => a + x.data.length, 0);
+  const spareBytes = qr.blocks.reduce((a, x) => a + x.ec.length, 0);
+  const limit = qr.blocks.reduce((a, x) => a + x.correctable, 0);
+  return (
+    <Chapter
+      id="reed-solomon"
+      number="05"
+      title={t('Как вернуть то, что стёрли', 'Bringing back what was erased')}
+      note={t('Коды Рида — Соломона', 'Reed–Solomon codes')}
+      lead={t(
+        'К тексту добавляют запасные числа, вычисленные из него. Самый простой запас — сумма: если одно число пропало, его находят вычитанием. Но две пропажи сумма уже не вернёт. Чтобы пережить больше потерь, нужны запасные числа поумнее.',
+        'Spare numbers, calculated from the text, are added to it. The simplest spare is a sum: if one number goes missing, subtraction brings it back. But a sum cannot bring back two. To survive bigger losses, the spare numbers have to be smarter.',
+      )}
+      deep={t(
+        `Коды Рида — Соломона работают в поле GF(256) с полиномом 0x11D: сложение там — XOR, а результат любой операции снова помещается в байт. В твоём коде блок из ${b.data.length} байт данных задаёт полином степени ${b.data.length - 1}, а ${b.ec.length} проверочных байт позволяют исправить ⌊${b.ec.length} / 2⌋ = ${b.correctable} ошибок в неизвестных местах.`,
+        `Reed–Solomon codes work in the field GF(256) with the polynomial 0x11D: addition there is XOR, and the result of any operation fits in a byte again. In your code, a block of ${b.data.length} data bytes defines a polynomial of degree ${b.data.length - 1}, and ${b.ec.length} check bytes can fix ⌊${b.ec.length} / 2⌋ = ${b.correctable} errors at unknown positions.`,
+      )}
+    >
+      <div className="grid gap-x-10 gap-y-3 border-t border-rule pt-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div>
+          <h3 className="text-[22px] leading-tight font-semibold">{t('Один запас спасает от одной потери', 'One spare covers one loss')}</h3>
+          <p className="mt-2 max-w-[52ch] text-[17px] leading-[1.55]">
+            {t(
+              'Щёлкни по числу, чтобы стереть его, а потом сотри второе. Повторный щелчок возвращает число. Контрольная цифра штрихкода — такая же сумма: стёртую цифру она вернула бы, но неверную без посторонней помощи не найдёт.',
+              'Click a number to erase it, then erase another one. Click again to put it back. The check digit of a barcode is the same kind of sum: it could bring back an erased digit, but it cannot find a wrong one on its own.',
+            )}
+          </p>
+        </div>
+        <SpareSum />
+      </div>
+
+      <div className="mt-8 border-t border-rule pt-5">
+        <h3 className="text-[22px] leading-tight font-semibold">{t('Четыре запаса спасают от четырёх', 'Four spares cover four losses')}</h3>
+        <p className="mt-2 max-w-[78ch] text-[17px] leading-[1.55]">
+          {t(
+            'Через три точки проходит только одна парабола. Три синие точки — данные, четыре зелёные поставлены на ту же кривую про запас. Сотри любые четыре из семи: оставшиеся три всё равно укажут на ту же параболу, а она — на пропавшие точки. Сотри пятую, и подойдёт бесконечно много кривых.',
+            'Only one parabola passes through three given points. The three blue points are data; the four green ones sit on the same curve as spares. Erase any four of the seven: the three that remain still point to the same parabola, and it points to the missing ones. Erase a fifth, and infinitely many curves fit.',
+          )}
+        </p>
+      </div>
+      <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+        <div>
+          <p className={`flex flex-wrap items-baseline justify-between gap-x-6 border px-3.5 py-2 text-[17px] leading-snug ${solved ? 'border-ec bg-ec text-white' : 'border-damage bg-damage text-white'}`} role="status">
+            <span className="font-semibold">
+              {solved ? (erased.size ? t('Парабола восстановлена', 'Parabola recovered') : t('Все точки на месте', 'All points in place')) : t('Парабола потеряна', 'Parabola lost')}
+            </span>
+            <span className="font-mono text-[14px]">
+              {t(`уцелело ${kept.length} из 7, нужно ${NEED}`, `${kept.length} of 7 left, ${NEED} needed`)}{solved ? (detail ? ', y = −½x² + 4½x − 2' : '') : t(', подходит бесконечно много кривых', ', infinitely many curves fit')}
+            </span>
+          </p>
+          <Canvas
+            draw={draw}
+            animate={!reduced}
+            label={t(`График параболы: уцелело ${kept.length} точек из 7`, `Parabola chart: ${kept.length} of 7 points left`)}
+            className="block h-[clamp(20rem,46vh,32rem)] w-full cursor-pointer border-x border-rule bg-white"
+            onPointerMove={(e) => e.pointerType === 'mouse' && setHover(pointX(e))}
+            onPointerLeave={() => setHover(null)}
+            onClick={(e) => {
+              const x = pointX(e as unknown as PointerEvent<HTMLCanvasElement>);
+              if (x !== null) toggle(x);
+            }}
+          />
+          <div className="grid grid-cols-7 border border-ink bg-white" style={{ paddingLeft: PAD.left - 1, paddingRight: PAD.right - 1 }}>
+            {XS.map((x) => {
+              const gone = erased.has(x);
+              const color = x <= NEED ? DATA : EC;
+              return (
+                <button
+                  key={x}
+                  type="button"
+                  aria-pressed={gone}
+                  aria-label={t(`Точка x = ${x}: ${gone ? 'стёрта, вернуть' : 'стереть'}`, `Point x = ${x}: ${gone ? 'erased, restore' : 'erase'}`)}
+                  onClick={() => toggle(x)}
+                  onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(x)}
+                  onPointerLeave={() => setHover(null)}
+                  className="min-h-14 border-l border-rule px-0.5 py-1 text-center leading-tight first:border-l-0 last:border-r"
+                  style={gone ? { color: solved ? INK : DAMAGE } : { background: color, color: WHITE }}
+                >
+                  <span className="block font-mono text-[20px] font-semibold">{gone && !solved ? '?' : P(x)}</span>
+                  <span className="hidden text-[13px] sm:block">{gone ? (solved ? t('найдена', 'found') : t('потеряна', 'lost')) : x <= NEED ? t('данные', 'data') : t('запас', 'spare')}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="flex-1 basis-56 text-[14px] text-muted">{t('Клик по точке, её столбцу или числу стирает точку. Повторный клик возвращает.', 'Click a point, its column or its number to erase it. Click again to put it back.')}</p>
+            <Button onClick={() => setErased(new Set([1, 2, 3, 4, 6]))}>{t('Стереть пять', 'Erase five')}</Button>
+            <Button onClick={() => setErased(new Set())} disabled={erased.size === 0}>{t('Вернуть все', 'Restore all')}</Button>
+          </div>
+        </div>
+
+        <div className="text-[16px] leading-relaxed">
+          <h3 className="text-[20px] leading-tight font-semibold">{t('В твоём коде сейчас', 'In your code right now')}</h3>
+          {detail ? (
+            <dl className="mt-2 border-t border-rule font-mono text-[15px] [&>div]:flex [&>div]:justify-between [&>div]:border-b [&>div]:border-rule [&>div]:py-1.5 [&_dt]:text-muted">
+              <div><dt>{t('блок', 'block')}{parts > 1 ? t(` 1 из ${parts}`, ` 1 of ${parts}`) : ''}</dt><dd>{b.data.length} + {bytes(b.ec.length, t)}</dd></div>
+              <div><dt>{t('полином степени', 'polynomial degree')}</dt><dd>{b.data.length - 1}</dd></div>
+              <div><dt>{t('чинит', 'fixes')}</dt><dd>{words(b.correctable, t)}</dd></div>
+            </dl>
+          ) : (
+            <p className="mt-2">
+              {t(
+                `${bytes(dataBytes, t)} под текст и ${bytes(spareBytes, t)} запаса. Можно испортить ${bytes(limit, t)}${parts > 1 ? `, по ${b.correctable} в каждой из ${parts} частей` : ''}.`,
+                `${bytes(dataBytes, t)} for the text and ${bytes(spareBytes, t)} to spare. Up to ${bytes(limit, t)} can be damaged${parts > 1 ? `, ${b.correctable} in each of ${parts} parts` : ''}.`,
+              )}
+            </p>
+          )}
+          <p className="mt-3">
+            {t(
+              'Почему только половину запаса? На графике видно, какие точки стёрты. Сканер этого не знает: испорченный байт выглядит как обычный. Половина запаса уходит на то, чтобы найти ошибки, вторая — чтобы их исправить.',
+              'Why only half of the spare? On the chart you can see which points are gone. The scanner cannot: a damaged byte looks like any other. Half of the spare goes into finding the errors, the other half into fixing them.',
+            )}
+          </p>
+          <div className="mt-5 bg-ink p-4 text-[16px] leading-relaxed text-paper">
+            <p>
+              {t(
+                <>
+                  В настоящем коде кривая сложнее параболы, а числа считаются по особым правилам, чтобы каждое помещалось в байт. Та же идея защищает
+                  диски RAID-6 и передавала снимки с «Вояджера». На ней построена и <b className="font-semibold">схема Шамира</b> (Shamir’s Secret Sharing,
+                  основа MPC-кошельков): криптоключ прячут в кривой, а точки раздают разным людям. Любые трое вместе его восстановят, двое не узнают ничего.
+                </>,
+                <>
+                  In a real code the curve is more complex than a parabola, and the arithmetic follows special rules so that every number fits in a byte. The
+                  same idea protects RAID-6 disks and carried images back from Voyager. <b className="font-semibold">Shamir’s Secret Sharing</b>, the basis of
+                  MPC wallets, is built on it too: a crypto key is hidden in the curve, and the points are handed to different people. Any three of them together can
+                  recover it, while two learn nothing.
+                </>,
+              )}
+            </p>
+          </div>
+        </div>
+      </div>
+    </Chapter>
+  );
+}

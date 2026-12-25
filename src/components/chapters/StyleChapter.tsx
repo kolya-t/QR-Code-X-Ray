@@ -1,0 +1,229 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { Canvas, type Draw } from '../../lib/Canvas';
+import { geometry } from '../../lib/drawQr';
+import { contrast, drawStyled, logoCells, logoLayer, photograph, type QrStyle, type Shape } from '../../lib/drawStyled';
+import { pick, useT, type Text } from '../../lib/lang';
+import type { ScanResult } from '../../lib/useScan';
+import { diagnose } from '../../qr/damage';
+import { EC_LEVELS, encodeQr, pickVersion, utf8, type EcLevel } from '../../qr/encoder';
+import { scanFrame } from '../../qr/scan';
+import { ScanStatus } from '../ScanStatus';
+import { Button, Segmented } from '../ui';
+import { Chapter } from './Chapter';
+
+const COLORS: { name: Text; dark: string; light: string }[] = [
+  { name: { ru: 'Чёрный на белом', en: 'Black on white' }, dark: '#1B1A17', light: '#FFFFFF' },
+  { name: { ru: 'Синий на бумаге', en: 'Blue on paper' }, dark: '#1D5B9B', light: '#F5F2EB' },
+  { name: { ru: 'Красный на розовом', en: 'Red on pink' }, dark: '#A61B2B', light: '#FBE3E1' },
+  { name: { ru: 'Жёлтый на белом', en: 'Yellow on white' }, dark: '#F5DE6B', light: '#FFFFFF' },
+  { name: { ru: 'Белый на чёрном', en: 'White on black' }, dark: '#FFFFFF', light: '#1B1A17' },
+];
+
+const REASONS = {
+  inverted: {
+    ru: 'Клетки светлее фона, а этот сканер ждёт тёмные клетки на светлом. Некоторые телефоны справятся, но не все.',
+    en: 'The cells are lighter than the background, and this scanner expects dark on light. Some phones will manage, but not all of them.',
+  },
+  faint: {
+    ru: 'Клетки почти сливаются с фоном: разница в яркости слишком мала.',
+    en: 'The cells almost blend into the background: the difference in brightness is too small.',
+  },
+  eyes: {
+    ru: '«Глаза» рассыпались на отдельные точки, и сканер не нашёл их в кадре.',
+    en: 'The corner eyes fell apart into separate dots, and the scanner could not find them.',
+  },
+  dots: {
+    ru: 'Точки слишком мелкие: на размытом снимке они теряются.',
+    en: 'The dots are too small: they get lost in a blurry shot.',
+  },
+} satisfies Record<string, Text>;
+
+export function StyleChapter({ text }: { text: string }) {
+  const t = useT();
+  const bytes = utf8(text).length;
+  const best = [...EC_LEVELS].reverse().find((l) => pickVersion(bytes, l) !== null)!;
+  const [wanted, setWanted] = useState<EcLevel>('H');
+  const level = pickVersion(bytes, wanted) !== null ? wanted : best;
+  const qr = useMemo(() => encodeQr(text, level), [text, level]);
+
+  const [shape, setShape] = useState<Shape>('round');
+  const [solidEyes, setSolidEyes] = useState(true);
+  const [dark, setDark] = useState(COLORS[1].dark);
+  const [light, setLight] = useState(COLORS[1].light);
+  const [share, setShare] = useState(28);
+  const [image, setImage] = useState<ImageBitmap | null>(null);
+  const [badFile, setBadFile] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+
+  const logo = logoCells(qr.size, share / 100);
+  const style = useMemo<QrStyle>(() => ({ shape, solidEyes, dark, light, logo, image }), [shape, solidEyes, dark, light, logo, image]);
+  const info = useMemo(() => diagnose(qr, logoLayer(qr.size, logo)), [qr, logo]);
+
+  const [scan, setScan] = useState<ScanResult | null>(null);
+  useEffect(() => {
+    // Кадр собирается не чаще раза за перерисовку: ползунок не должен дёргаться.
+    const id = requestAnimationFrame(() => {
+      const start = performance.now();
+      let found: string | null = null;
+      for (const frame of photograph(qr, style)) {
+        found = scanFrame(frame.data, frame.width);
+        if (found === qr.text) break;
+      }
+      setScan({ text: found, ms: performance.now() - start });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [qr, style]);
+
+  const draw = useCallback<Draw>(
+    (ctx, w, h, dpr) => {
+      ctx.fillStyle = style.light;
+      ctx.fillRect(0, 0, w, h);
+      const g = geometry(w, h, qr.size, dpr);
+      drawStyled(ctx, qr, style, g.ox, g.oy, g.cell);
+    },
+    [qr, style],
+  );
+
+  const load = async (e: ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0];
+    e.target.value = '';
+    if (!picked) return;
+    try {
+      setImage(await createImageBitmap(picked));
+      setBadFile(false);
+      if (logo === 0) setShare(28);
+    } catch {
+      setBadFile(true);
+    }
+  };
+
+  const ratio = contrast(dark, light);
+  const shown = Math.max(ratio, 1 / ratio).toFixed(1);
+  const over = info.perBlock.some((b) => b.bad > b.limit);
+  const reason = ratio < 1 ? REASONS.inverted : over ? undefined : ratio < 2 ? REASONS.faint : !solidEyes && shape !== 'square' ? REASONS.eyes : shape === 'dot' ? REASONS.dots : undefined;
+  const area = Math.round((logo * logo * 100) / qr.size ** 2);
+
+  return (
+    <Chapter
+      id="style"
+      number="07"
+      title={t('Стиль и логотип', 'Style and logo')}
+      note={t('Где красота ломает код', 'Where good looks break the code')}
+      lead={t(
+        'Код можно перекрасить, скруглить и поставить в центр логотип. Сканеру важны три вещи: клетки заметно темнее фона, «глаза» целые, а под логотипом скрыто не больше, чем вернёт запас. Подбери вид сам и посмотри, прочитает ли его сканер.',
+        'You can recolor a code, round it off and put a logo in the middle. The scanner cares about three things: the cells are clearly darker than the background, the corner eyes are whole, and the logo hides no more than the spare bytes can bring back. Pick a look and see whether it still scans.',
+      )}
+      deep={t(
+        'jsQR переводит цвет в яркость (0,21 R + 0,72 G + 0,07 B), считает порог отдельно для участков 8×8 пикселей и смотрит на центр каждого модуля. Поэтому круги почти не мешают, а оттенок сам по себе ничего не значит. Перед проверкой картинка здесь размывается, получает шум и неровный свет, как снимок камеры.',
+        'jsQR turns color into brightness (0.21 R + 0.72 G + 0.07 B), sets a separate threshold for each 8×8 pixel region and samples the center of every module. That is why circles hardly matter and hue alone means nothing. Before the check, the picture here is blurred and given noise and uneven light, like a camera shot.',
+      )}
+    >
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
+        {/* На узком экране код с вердиктом прилипает к верху, чтобы их было видно рядом с любой настройкой. */}
+        <div className="sticky top-11 z-10 grid grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-3 self-start bg-paper py-2 sm:grid-cols-[15rem_minmax(0,1fr)] lg:top-15 lg:grid-cols-1 lg:py-0">
+          <Canvas
+            draw={draw}
+            label={t('Оформленный QR-код', 'Styled QR code')}
+            className="mx-auto block aspect-square w-full border border-rule lg:max-w-[max(20rem,min(40rem,calc(100svh-18rem)))]"
+          />
+          <ScanStatus scan={scan} expected={text} info={info} reason={reason} />
+        </div>
+        <div className="grid content-start gap-5">
+          <Row title={t('Форма клеток', 'Cell shape')}>
+            <Segmented
+              label={t('Форма клеток', 'Cell shape')}
+              value={shape}
+              onChange={setShape}
+              options={[
+                { value: 'square', label: t('Квадраты', 'Squares') },
+                { value: 'round', label: t('Круги', 'Circles') },
+                { value: 'dot', label: t('Мелкие точки', 'Small dots') },
+              ]}
+            />
+          </Row>
+          <Row title={t('«Глаза»', 'Corner eyes')}>
+            <Segmented
+              label={t('«Глаза»', 'Corner eyes')}
+              value={solidEyes || shape === 'square' ? 'solid' : 'cells'}
+              onChange={(v) => setSolidEyes(v === 'solid')}
+              options={[
+                { value: 'solid', label: t('Цельные', 'Whole') },
+                { value: 'cells', label: t('Из отдельных точек', 'Made of dots'), disabled: shape === 'square' },
+              ]}
+            />
+          </Row>
+          <Row title={t('Цвета', 'Colors')} side={`${t('контраст', 'contrast')} ${shown.replace('.', t(',', '.'))} : 1`}>
+            <div className="flex flex-wrap gap-2">
+              {COLORS.map((c) => {
+                const on = c.dark === dark && c.light === light;
+                return (
+                  <button
+                    key={c.name.en}
+                    type="button"
+                    aria-pressed={on}
+                    aria-label={pick(t, c.name)}
+                    title={pick(t, c.name)}
+                    onClick={() => { setDark(c.dark); setLight(c.light); }}
+                    className={`grid size-11 place-items-center border border-ink ${on ? 'outline-2 outline-offset-2 outline-ink' : ''}`}
+                    style={{ background: c.light }}
+                  >
+                    <span className="size-5 rounded-full" style={{ background: c.dark }} />
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
+              <ColorField label={t('Свой цвет клеток', 'Your cell color')} value={dark} onChange={setDark} />
+              <ColorField label={t('Свой цвет фона', 'Your background')} value={light} onChange={setLight} />
+            </div>
+          </Row>
+          <Row title={t('Логотип', 'Logo')} side={logo === 0 ? t('нет', 'none') : t(`${logo}×${logo} клеток, ${area}% площади`, `${logo}×${logo} cells, ${area}% of the area`)}>
+            <input type="range" className="slider" min={0} max={48} step={1} value={share} aria-label={t('Размер логотипа', 'Logo size')} onChange={(e) => setShare(Number(e.target.value))} />
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              <Button onClick={() => file.current?.click()}>{t('Поставить свою картинку', 'Use your own picture')}</Button>
+              {image && <Button onClick={() => setImage(null)}>{t('Убрать картинку', 'Remove the picture')}</Button>}
+              <input ref={file} type="file" accept="image/*" hidden onChange={load} />
+            </div>
+            {badFile && <p className="mt-1.5 text-[14px] text-damage">{t('Этот файл не открылся как картинка. Попробуй PNG или JPEG.', 'This file did not open as a picture. Try PNG or JPEG.')}</p>}
+          </Row>
+          <Row title={t('Уровень защиты', 'Protection level')}>
+            <Segmented
+              label={t('Уровень защиты для стиля', 'Protection level for the styled code')}
+              value={level}
+              onChange={setWanted}
+              options={EC_LEVELS.map((l) => ({ value: l, label: l, disabled: pickVersion(bytes, l) === null }))}
+            />
+            <p className="mt-1.5 text-[14px] leading-snug text-muted">{t('Для логотипа обычно берут H: у него самый большой запас.', 'Codes with a logo usually use H: it has the most spare bytes.')}</p>
+          </Row>
+          <p className="max-w-[62ch] text-[14px] leading-snug text-muted">
+            {t(
+              'Телефоны разбирают плохие картинки лучше этого сканера: твой может прочитать и то, что здесь отмечено как «не читается». Наведи камеру и сравни.',
+              'Phones cope with poor pictures better than this scanner does: yours may read a code that is marked here as unreadable. Point the camera at it and compare.',
+            )}
+          </p>
+        </div>
+      </div>
+    </Chapter>
+  );
+}
+
+function Row({ title, side, children }: { title: string; side?: string; children: ReactNode }) {
+  return (
+    <div>
+      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-4">
+        <h3 className="text-[16px] font-semibold">{title}</h3>
+        {side && <span className="font-mono text-[14px] text-muted">{side}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2">
+      <input type="color" value={value.toLowerCase()} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-8 w-10 cursor-pointer border border-ink bg-white p-0.5" />
+      {label}
+    </label>
+  );
+}

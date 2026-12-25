@@ -1,0 +1,34 @@
+{
+  "name": "qr-xray",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Рентген QR-кода — интерактивный разбор устройства QR по ISO/IEC 18004",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/test-encoder.ts && tsx scripts/test-i18n.ts && tsx scripts/test-limits.ts && tsx scripts/test-scan.ts",
+    "test:encoder": "tsx scripts/test-encoder.ts",
+    "test:scan": "tsx scripts/test-scan.ts",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "qrcode": "^1.5.4",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
