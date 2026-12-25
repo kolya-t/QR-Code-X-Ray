@@ -4,6 +4,7 @@
  * and knows nothing about how the code was built.
  */
 import { prepareZXingModule, type ZXingReaderModule } from 'zxing-wasm/reader';
+import { toGray } from './binarize';
 
 type Options = Parameters<ZXingReaderModule['readBarcodesFromPixmap']>[3];
 
@@ -38,7 +39,7 @@ export async function loadScanner(wasmBinary: ArrayBuffer): Promise<void> {
 
 /** ZXing is asked to read the picture once and right away: the package wrapper does the same, but asynchronously. */
 function read(gray: Uint8Array, width: number, height: number, options: Options): string | null {
-  if (!zxing) throw new Error('Сканер ещё не загружен');
+  if (!zxing) throw new Error('The scanner is not loaded yet');
   const at = zxing._malloc(gray.length);
   zxing.HEAPU8.set(gray, at);
   const found = zxing.readBarcodesFromPixmap(at, width, height, options);
@@ -79,11 +80,7 @@ export function scanGrid(grid: Uint8Array, side: number, shot: Shot = { scale: 4
 
 /** A ready RGBA frame, used by the style section. negative: look for light cells on dark. */
 export function scanFrame(data: Uint8ClampedArray, width: number, negative = false): string | null {
-  const gray = new Uint8Array(width * (data.length / 4 / width));
-  for (let i = 0; i < gray.length; i++) {
-    // The eye and the camera see green as the brightest, so the shares differ.
-    gray[i] = (306 * data[i * 4] + 601 * data[i * 4 + 1] + 117 * data[i * 4 + 2] + 512) >> 10;
-  }
+  const gray = toGray(data);
   return read(gray, width, gray.length / width, { ...OPTIONS, tryInvert: negative });
 }
 

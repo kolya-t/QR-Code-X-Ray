@@ -23,6 +23,7 @@ Every push to `main` is tested, built and published by GitHub Actions (`.github/
 | `src/qr/encoder.ts` | ISO/IEC 18004 encoder: versions 1–6, byte mode, UTF-8, L/M/Q/H, 8 masks, penalties, BCH, metadata for every module |
 | `src/qr/damage.ts` | damage grid that includes the quiet zone, brushes, ready-made attacks, reasons why a code fails |
 | `src/qr/scan.ts` | matrix → frame → ZXing-C++ (`zxing-wasm`); the tests and the page share this function |
+| `src/qr/binarize.ts` | how ZXing tells dark from light; the curtain of section 07 shows the result |
 | `src/qr/ean13.ts` | EAN-13 barcode for comparison: drawing, check digit, reading a row |
 | `src/qr/dataMatrix.ts` | 14×14 Data Matrix code for comparison with QR |
 | `src/lib/lang.ts`, `words.ts` | the two page languages and plural forms |

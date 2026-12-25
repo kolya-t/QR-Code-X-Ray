@@ -10,7 +10,8 @@ import {
 import './load-scanner';
 import { DM_SIZE, encodeDataMatrix } from '../src/qr/dataMatrix';
 import { checkDigit, encodeEan13 } from '../src/qr/ean13';
-import { scanGrid, scanOther, type Shot } from '../src/qr/scan';
+import { binarize, toGray } from '../src/qr/binarize';
+import { scanFrame, scanGrid, scanOther, type Shot } from '../src/qr/scan';
 
 let passed = 0;
 const failures: string[] = [];
@@ -169,6 +170,31 @@ group('The EAN-13 barcode and Data Matrix of section 01 are read by the same sca
     const dm = frame(encodeDataMatrix(text).map((c) => c.dark), DM_SIZE, 5, 1);
     expect(`Data Matrix ${text}`, scanOther('DataMatrix', dm.gray, dm.w), text);
   }
+});
+
+group('The curtain of section 07 is honest: a shot and the same shot split into dark and light get one verdict', () => {
+  const qr = encodeQr('HELLO QR', 'H');
+  const side = sideOf(qr.size);
+  const grid = frameMatrix(qr.matrix, qr.size);
+  const scale = 6;
+  const w = side * scale;
+  let read = 0;
+  // From black on white to cells that are hardly darker than the background, with noise and a shadow.
+  for (let contrast = 4; contrast <= 240; contrast += 4) {
+    const shot = new Uint8ClampedArray(w * w * 4).fill(255);
+    for (let i = 0; i < w * w; i++) {
+      const [x, y] = [i % w, Math.floor(i / w)];
+      const cell = grid[Math.floor(y / scale) * side + Math.floor(x / scale)];
+      const v = (255 - (cell ? contrast : 0)) * (0.82 + (0.18 * (x + y)) / (2 * w)) + (rnd() + rnd() - 1) * 34;
+      shot.fill(v, i * 4, i * 4 + 3);
+    }
+    const split = new Uint8ClampedArray(shot);
+    binarize(toGray(shot), w).forEach((dark, i) => split.fill(dark ? 0 : 255, i * 4, i * 4 + 3));
+    const verdict = scanFrame(shot, w);
+    if (verdict) read++;
+    expect(`contrast ${contrast}`, scanFrame(split, w), verdict);
+  }
+  expect('some shots read and some do not', read > 30 && read < 60, true);
 });
 
 if (failures.length) {

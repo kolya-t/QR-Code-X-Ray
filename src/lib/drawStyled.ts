@@ -1,7 +1,8 @@
 import { emptyDamage, Op, type DamageLayer } from '../qr/damage';
 import { QUIET_ZONE, type QrCode } from '../qr/encoder';
 
-export type Shape = 'square' | 'round' | 'dot';
+export const SHAPES = ['square', 'blob', 'bar', 'round', 'diamond', 'dot'] as const;
+export type Shape = (typeof SHAPES)[number];
 
 export interface QrStyle {
   shape: Shape;
@@ -9,6 +10,8 @@ export interface QrStyle {
   solidEyes: boolean;
   dark: string;
   light: string;
+  /** Other colors of the cells, mixed with the first one. */
+  more?: string[];
   /** The side of the logo in cells, 0 for no logo. */
   logo: number;
   image: HTMLCanvasElement | null;
@@ -83,39 +86,83 @@ function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, s: number
   ctx.fill();
 }
 
+/** Which of the four neighbors are dark: up, right, down, left. */
+type Near = [boolean, boolean, boolean, boolean];
+
+/** One dark cell. Some shapes flow into the neighbors, so they need to know about them. */
+export function drawCell(ctx: CanvasRenderingContext2D, shape: Shape, x: number, y: number, cell: number, [up, right, down, left]: Near) {
+  const c = cell / 2;
+  ctx.beginPath();
+  if (shape === 'square') ctx.rect(x, y, cell, cell);
+  else if (shape === 'blob') {
+    const r = (a: boolean, b: boolean) => (a || b ? 0 : c);
+    ctx.roundRect(x, y, cell, cell, [r(up, left), r(up, right), r(down, right), r(down, left)]);
+  } else if (shape === 'bar') {
+    const w = cell * 0.76;
+    ctx.roundRect(x + (cell - w) / 2, y, w, cell, [up ? 0 : w / 2, up ? 0 : w / 2, down ? 0 : w / 2, down ? 0 : w / 2]);
+  } else if (shape === 'diamond') {
+    const d = cell * 0.66;
+    ctx.moveTo(x + c, y + c - d);
+    ctx.lineTo(x + c + d, y + c);
+    ctx.lineTo(x + c, y + c + d);
+    ctx.lineTo(x + c - d, y + c);
+  } else ctx.arc(x + c, y + c, cell * (shape === 'dot' ? 0.3 : 0.5), 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** How large a cell is drawn, from 0 to 1. Used while one look turns into another. */
+export type Grow = (row: number, col: number) => number;
+
+function scaled(ctx: CanvasRenderingContext2D, k: number, x: number, y: number, paint: () => void) {
+  if (k <= 0) return;
+  if (k >= 1) return paint();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.translate(-x, -y);
+  paint();
+  ctx.restore();
+}
+
 /** Draws the styled code. The frame for the scanner is made by the same function. */
-export function drawStyled(ctx: CanvasRenderingContext2D, qr: QrCode, style: QrStyle, ox: number, oy: number, cell: number) {
+export function drawStyled(ctx: CanvasRenderingContext2D, qr: QrCode, style: QrStyle, ox: number, oy: number, cell: number, grow: Grow = () => 1) {
   const { size } = qr;
   const from = (size - style.logo) / 2;
   const covered = (r: number, c: number) => r >= from && c >= from && r < size - from && c < size - from && style.logo > 0;
-  const radius = style.shape === 'dot' ? 0.3 : 0.5;
-  ctx.fillStyle = style.dark;
-  for (const m of qr.modules) {
-    if (!m.value || covered(m.row, m.col) || (m.type === 'finder' && style.solidEyes)) continue;
-    const x = ox + m.col * cell;
-    const y = oy + m.row * cell;
-    if (style.shape === 'square') ctx.fillRect(x, y, cell, cell);
-    else {
-      ctx.beginPath();
-      ctx.arc(x + cell / 2, y + cell / 2, cell * radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  const drawn = (r: number, c: number) => {
+    const m = r >= 0 && c >= 0 && r < size && c < size ? qr.modules[r * size + c] : undefined;
+    return m !== undefined && m.value === 1 && !covered(r, c) && !(m.type === 'finder' && style.solidEyes);
+  };
+  const colors = [style.dark, ...(style.more ?? [])];
+  for (const { row: r, col: c } of qr.modules) {
+    if (!drawn(r, c)) continue;
+    const x = ox + c * cell;
+    const y = oy + r * cell;
+    // Looks random but is the same in every frame.
+    ctx.fillStyle = colors[(r * 7 + c * 3 + ((r * c) % 5)) % colors.length];
+    scaled(ctx, grow(r, c), x + cell / 2, y + cell / 2, () => drawCell(ctx, style.shape, x, y, cell, [drawn(r - 1, c), drawn(r, c + 1), drawn(r + 1, c), drawn(r, c - 1)]));
   }
   if (style.solidEyes) {
-    for (const [r, c] of [[0, 0], [0, size - 7], [size - 7, 0]]) ring(ctx, ox + c * cell, oy + r * cell, cell, style.shape !== 'square', style.dark);
+    [[0, 0], [0, size - 7], [size - 7, 0]].forEach(([r, c], i) => {
+      const x = ox + c * cell;
+      const y = oy + r * cell;
+      scaled(ctx, grow(r + 3, c + 3), x + 3.5 * cell, y + 3.5 * cell, () => ring(ctx, x, y, cell, style.shape !== 'square' && style.shape !== 'diamond', colors[i % colors.length]));
+    });
   }
   if (style.logo > 0) {
     const pad = 0.5 * cell;
     const x = ox + from * cell + pad;
     const y = oy + from * cell + pad;
     const s = style.logo * cell - pad * 2;
-    if (style.image) {
-      const k = Math.min(s / style.image.width, s / style.image.height);
-      const w = style.image.width * k;
-      const h = style.image.height * k;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(style.image, x + (s - w) / 2, y + (s - h) / 2, w, h);
-    } else drawMark(ctx, x, y, s, style);
+    scaled(ctx, grow(size / 2, size / 2), ox + (size / 2) * cell, oy + (size / 2) * cell, () => {
+      if (style.image) {
+        const k = Math.min(s / style.image.width, s / style.image.height);
+        const w = style.image.width * k;
+        const h = style.image.height * k;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(style.image, x + (s - w) / 2, y + (s - h) / 2, w, h);
+      } else drawMark(ctx, x, y, s, style);
+    });
   }
 }
 
