@@ -13,6 +13,8 @@ npm test         # encoder, texts in both languages, phone codes, scanning with 
 npm run build    # type check and build into dist/
 ```
 
+Every push to `main` is tested, built and published by GitHub Actions (`.github/workflows/pages.yml`).
+
 ## Modules
 
 | File | What is inside |

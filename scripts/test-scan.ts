@@ -1,6 +1,6 @@
 /**
- * Автотест сканируемости: матрица → кадр → ZXing → строго исходная строка.
- * Декодер получает только пиксели. Любое расхождение завершает процесс с кодом 1.
+ * Scan test: matrix → frame → ZXing → exactly the original string.
+ * The decoder gets nothing but pixels. Any mismatch ends the process with code 1.
  */
 import { byteCapacity, EC_LEVELS, encodeQr, utf8, type QrCode } from '../src/qr/encoder';
 import {
@@ -16,7 +16,7 @@ let passed = 0;
 const failures: string[] = [];
 const expect = (name: string, actual: unknown, expected: unknown) => {
   if (actual === expected) passed++;
-  else failures.push(`${name}\n    ожидалось: ${JSON.stringify(expected)}\n    получено:  ${JSON.stringify(actual)}`);
+  else failures.push(`${name}\n    expected: ${JSON.stringify(expected)}\n    received: ${JSON.stringify(actual)}`);
 };
 const group = (title: string, body: () => void) => {
   const before = [passed, failures.length];
@@ -24,40 +24,40 @@ const group = (title: string, body: () => void) => {
   body();
   const bad = failures.length - before[1];
   console.log(
-    `  ${bad ? '✗' : '✓'} ${title}: ${passed - before[0]} из ${passed - before[0] + bad} (${Math.round(performance.now() - t0)} мс)`,
+    `  ${bad ? '✗' : '✓'} ${title}: ${passed - before[0]} of ${passed - before[0] + bad} (${Math.round(performance.now() - t0)} ms)`,
   );
 };
 const scan = (qr: QrCode, d: DamageLayer = emptyDamage(qr.size), shot?: Shot) =>
   scanGrid(applyDamage(frameMatrix(qr.matrix, qr.size), d), sideOf(qr.size), shot);
 
 const TEXTS: Record<string, string> = {
-  латиница: 'HELLO QR',
+  latin: 'HELLO QR',
   URL: 'https://example.com/demo',
-  кириллица: 'Чиним код полиномами',
-  'URL с параметрами': 'https://example.com/p?id=42&utm=qr#top',
-  'один символ': 'я',
-  смешанный: 'QR-код №7: ёжик, 100% → ok',
-  эмодзи: 'QR 👁 4 байта',
-  'много нулей': '@@@@@@@@@@@@@@@@@@@@@@@@@@',
+  cyrillic: 'Чиним код полиномами',
+  'URL with parameters': 'https://example.com/p?id=42&utm=qr#top',
+  'one character': 'я',
+  mixed: 'QR-код №7: ёжик, 100% → ok',
+  emoji: 'QR 👁 4 байта',
+  'many zeros': '@@@@@@@@@@@@@@@@@@@@@@@@@@',
 };
 
-console.log('Сканируемость через ZXing');
+console.log('Scanning with ZXing');
 
-group('8 строк × L/M/Q/H × 8 масок и автовыбор', () => {
+group('8 strings × L/M/Q/H × 8 masks and automatic choice', () => {
   for (const [name, text] of Object.entries(TEXTS)) {
     for (const level of EC_LEVELS) {
       for (const mask of [undefined, 0, 1, 2, 3, 4, 5, 6, 7]) {
         const qr = encodeQr(text, level, { mask });
-        // Чистый код обязан читаться в любом масштабе и повороте.
+        // A clean code must scan at any scale and rotation.
         for (const shot of [{ scale: 4, turned: false }, { scale: 4, turned: true }, { scale: 3, turned: false }, { scale: 8, turned: true }]) {
-          expect(`${name}, ${level}, маска ${mask ?? 'авто'}, ×${shot.scale}${shot.turned ? ' повёрнут' : ''}`, scan(qr, undefined, shot), text);
+          expect(`${name}, ${level}, mask ${mask ?? 'auto'}, ×${shot.scale}${shot.turned ? ' turned' : ''}`, scan(qr, undefined, shot), text);
         }
       }
     }
   }
 });
 
-group('Версии 1–6 × L/M/Q/H, заполнены до предела (латиница и кириллица)', () => {
+group('Versions 1–6 × L/M/Q/H, filled to the limit (Latin and Cyrillic)', () => {
   for (const level of EC_LEVELS) {
     for (let version = 1; version <= 6; version++) {
       const cap = byteCapacity(version, level);
@@ -78,15 +78,15 @@ const randomText = (maxBytes: number) => {
   while (utf8(t).length + 2 <= target) t += rnd() < 0.5 ? String.fromCharCode(33 + Math.floor(rnd() * 93)) : String.fromCharCode(0x410 + Math.floor(rnd() * 64));
   return t || '?';
 };
-group('800 случайных строк', () => {
+group('800 random strings', () => {
   for (let i = 0; i < 800; i++) {
     const level = EC_LEVELS[i % 4];
     const text = randomText(byteCapacity(6, level));
-    expect(`случайная #${i} ${level}`, scan(encodeQr(text, level)), text);
+    expect(`random #${i} ${level}`, scan(encodeQr(text, level)), text);
   }
 });
 
-group('Счётчик «X из Y допустимых»: ровно Y испорченных слов читаются, Y + 1 — нет', () => {
+group('Counter “X of Y allowed”: exactly Y damaged codewords scan, Y + 1 do not', () => {
   for (const level of EC_LEVELS) {
     for (let version = 1; version <= 6; version++) {
       const cap = byteCapacity(version, level);
@@ -101,30 +101,30 @@ group('Счётчик «X из Y допустимых»: ровно Y испор
           d.cells[(m.row + 4) * d.side + m.col + 4] = Op.Invert;
         }
         const info = diagnose(qr, d);
-        expect(`${version}-${level} счётчик`, info.badCodewords.size, info.correctable + extra);
+        expect(`${version}-${level} counter`, info.badCodewords.size, info.correctable + extra);
         expect(`${version}-${level} +${extra}`, scan(qr, d), extra ? null : text);
       }
     }
   }
 });
 
-group('Четыре атаки раздела 06 на уровне H', () => {
+group('Four attacks of section 06 at level H', () => {
   const samples = [...Object.values(TEXTS), ...Array.from({ length: 40 }, () => randomText(58))];
   for (const text of samples) {
     const qr = encodeQr(text, 'H');
-    expect(`вырез 25 % «${text}»`, scan(qr, cutCenter(qr).damage), text);
-    expect(`штамп логотипа «${text}»`, scan(qr, stampLogo(qr.size)), text);
-    expect(`глаз «${text}»`, scan(qr, paintFinder(qr.size, 0)), null);
-    expect(`одна полоса формата «${text}»`, scan(qr, wipeFormat(qr.size, [0])), text);
-    expect(`обе полосы формата «${text}»`, scan(qr, wipeFormat(qr.size, [0, 1])), null);
-    expect(`тихая зона «${text}»`, scan(qr, fillQuietZone(qr.size)), null);
+    expect(`25% cut-out “${text}”`, scan(qr, cutCenter(qr).damage), text);
+    expect(`logo stamp “${text}”`, scan(qr, stampLogo(qr.size)), text);
+    expect(`eye “${text}”`, scan(qr, paintFinder(qr.size, 0)), null);
+    expect(`one format strip “${text}”`, scan(qr, wipeFormat(qr.size, [0])), text);
+    expect(`both format strips “${text}”`, scan(qr, wipeFormat(qr.size, [0, 1])), null);
+    expect(`quiet zone “${text}”`, scan(qr, fillQuietZone(qr.size)), null);
     for (const [name, d] of [
-      ['глаз', paintFinder(qr.size, 0)], ['формат', wipeFormat(qr.size, [0, 1])], ['тихая зона', fillQuietZone(qr.size)],
-    ] as const) expect(`причина отказа названа: ${name}`, diagnose(qr, d).causes.length > 0, true);
+      ['eye', paintFinder(qr.size, 0)], ['format', wipeFormat(qr.size, [0, 1])], ['quiet zone', fillQuietZone(qr.size)],
+    ] as const) expect(`the failure reason is named: ${name}`, diagnose(qr, d).causes.length > 0, true);
   }
 });
 
-group('600 случайных мазков: порча одних данных в пределах запаса не мешает, а любой отказ объяснён', () => {
+group('600 random strokes: damage to data alone within the limit does no harm, and every failure is explained', () => {
   for (let i = 0; i < 600; i++) {
     const text = randomText(i % 3 ? 58 : 14);
     const qr = encodeQr(text, EC_LEVELS[2 + (i & 1)]);
@@ -140,13 +140,13 @@ group('600 случайных мазков: порча одних данных �
     }
     const reads = scan(qr, d) === text;
     const { causes } = diagnose(qr, d);
-    if (causes.length === 0) expect(`мазок #${i}: причин нет, код обязан читаться`, reads, true);
-    if (!reads) expect(`мазок #${i}: отказ объяснён`, causes.length > 0, true);
+    if (causes.length === 0) expect(`stroke #${i}: no reasons found, the code must scan`, reads, true);
+    if (!reads) expect(`stroke #${i}: the failure is explained`, causes.length > 0, true);
   }
 });
 
-group('Штрихкод EAN-13 и Data Matrix из раздела 01 читает тот же сканер', () => {
-  /** Рисунок → кадр в оттенках серого с белым полем: cols клеток в строке, height строк на клетку. */
+group('The EAN-13 barcode and Data Matrix of section 01 are read by the same scanner', () => {
+  /** A drawing → a grayscale frame with a white margin: cols cells per row, height rows per cell. */
   const frame = (dark: boolean[], cols: number, scale: number, height: number) => {
     const quiet = 11;
     const rows = dark.length / cols;
@@ -172,7 +172,7 @@ group('Штрихкод EAN-13 и Data Matrix из раздела 01 читае�
 });
 
 if (failures.length) {
-  console.error(`\nПРОВАЛЕНО ${failures.length}:\n- ${failures.slice(0, 20).join('\n- ')}`);
+  console.error(`\nFAILED ${failures.length}:\n- ${failures.slice(0, 20).join('\n- ')}`);
   process.exit(1);
 }
-console.log(`\nСканируемость: ${passed} проверок из ${passed}, 100 %.`);
+console.log(`\nScanning: ${passed} of ${passed} checks, 100%.`);

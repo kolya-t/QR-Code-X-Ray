@@ -1,9 +1,9 @@
 /**
- * Проверка математики энкодера без декодера:
- *  1) опубликованные тестовые векторы (EC-байты, порождающий полином, строки формата);
- *  2) синдромы каждого блока равны нулю;
- *  3) побитовое совпадение с независимым энкодером `qrcode` (node-qrcode)
- *     для версий 1–6 × L/M/Q/H × 8 масок и совпадение баллов по правилам 1–3.
+ * Checks the math of the encoder without a decoder:
+ *  1) published test vectors (EC bytes, generator polynomial, format strings);
+ *  2) the syndromes of every block are zero;
+ *  3) a bit-for-bit match with the independent encoder `qrcode` (node-qrcode)
+ *     for versions 1–6 × L/M/Q/H × 8 masks, and matching scores for rules 1–3.
  */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -36,20 +36,20 @@ const refMask = require('qrcode/lib/core/mask-pattern.js');
 let checks = 0;
 const ok = (name: string) => console.log(`  ✓ ${name}`);
 
-console.log('GF(256) и Рид — Соломон');
-// Приведение по модулю 0x11D: α^8 = 0x1D.
+console.log('GF(256) and Reed–Solomon');
+// Reduction modulo 0x11D: α^8 = 0x1D.
 assert.equal(gfMul(0x80, 2), 0x1d);
 for (let a = 1; a < 256; a++) for (const b of [1, 2, 3, 29, 255]) { assert.equal(gfMul(a, b), gfMul(b, a)); checks++; }
-ok('α⁸ = 0x1D, умножение коммутативно');
+ok('α⁸ = 0x1D, multiplication is commutative');
 assert.deepEqual([...generatorPolynomial(7)].map(gfLog), [0, 87, 229, 146, 149, 238, 102, 21]);
-ok('g₇(x) = показатели 0, 87, 229, 146, 149, 238, 102, 21 (ISO, прил. A)');
+ok('g₇(x) has exponents 0, 87, 229, 146, 149, 238, 102, 21 (ISO, annex A)');
 assert.deepEqual(
   [...reedSolomonEncode([32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17], 10)],
   [196, 35, 39, 119, 235, 215, 231, 226, 93, 23],
 );
-ok('EC-байты «HELLO WORLD» 1-M совпали с опубликованными');
+ok('EC bytes of “HELLO WORLD” 1-M match the published ones');
 
-console.log('Строка формата BCH(15,5)');
+console.log('Format string BCH(15,5)');
 assert.equal(formatString('L', 0), 0b111011111000100);
 assert.equal(formatString('M', 0), 0b101010000010010);
 assert.equal(formatString('M', 5), 0b100000011001110);
@@ -62,9 +62,9 @@ for (const a of all) for (const b of all) {
   for (let x = a ^ b; x; x &= x - 1) d++;
   assert.ok(d >= 7);
 }
-ok('5 строк из таблицы стандарта, минимальное расстояние между 32 строками ≥ 7');
+ok('5 strings from the table in the standard, minimum distance between the 32 strings ≥ 7');
 
-console.log('Сверка с независимым энкодером node-qrcode');
+console.log('Comparison with the independent encoder node-qrcode');
 let compared = 0;
 for (const level of EC_LEVELS) {
   for (let version = 1; version <= 6; version++) {
@@ -78,7 +78,7 @@ for (const level of EC_LEVELS) {
         });
         assert.equal(mine.version, version);
         assert.equal(ref.modules.size, mine.size);
-        assert.deepEqual([...mine.matrix], [...ref.modules.data].map(Number), `${version}-${level} маска ${mask}`);
+        assert.deepEqual([...mine.matrix], [...ref.modules.data].map(Number), `${version}-${level} mask ${mask}`);
         const p = computePenalty(mine.matrix, mine.size);
         assert.equal(p.n1, refMask.getPenaltyN1(ref.modules));
         assert.equal(p.n2, refMask.getPenaltyN2(ref.modules));
@@ -91,9 +91,9 @@ for (const level of EC_LEVELS) {
     }
   }
 }
-ok(`${compared} матриц совпали модуль в модуль; баллы правил 1–3 совпали; синдромы нулевые`);
+ok(`${compared} matrices match module for module; scores of rules 1–3 match; syndromes are zero`);
 
-console.log('Метаданные модулей');
+console.log('Module metadata');
 for (const [text, level] of [['HELLO QR', 'H'], ['Рентген QR-кода', 'Q'], ['https://example.com/demo', 'L']] as const) {
   const qr = encodeQr(text, level);
   assert.equal(qr.modules.length, qr.size ** 2);
@@ -107,10 +107,10 @@ for (const [text, level] of [['HELLO QR', 'H'], ['Рентген QR-кода', '
   assert.deepEqual([...back], qr.codewords.map((c) => c.value));
   assert.equal(qr.segments.filter((s) => s.kind === 'char' && s.byteInChar === 0).map((s) => s.char).join(''), text);
 }
-ok('байты, собранные обратно из byteIndex/bitIndex модулей, равны исходным кодовым словам');
-console.log('Штрихкод EAN-13');
+ok('bytes put back together from byteIndex/bitIndex of the modules equal the original codewords');
+console.log('EAN-13 barcode');
 const bits = (digits: number[]) => encodeEan13(digits).map((b) => Number(b.dark)).join('');
-// Эталон получен независимой библиотекой JsBarcode (без пустого поля слева).
+// The reference comes from the independent library JsBarcode (without the empty margin on the left).
 assert.equal(bits([4, 6, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 3]), EAN_REFERENCE);
 for (let first = 0; first < 10; first++) {
   for (let k = 0; k < 50; k++) {
@@ -126,12 +126,12 @@ for (let first = 0; first < 10; first++) {
     }
   }
 }
-ok('рисунок совпал с эталоном; любая одиночная ошибка замечена; исправить можно каждую из 13 цифр');
+ok('the pattern matches the reference; every single error is noticed; each of the 13 digits can be fixed');
 console.log('Data Matrix');
 for (const [digits, reference] of Object.entries(DM_REFERENCE)) {
   const cells = encodeDataMatrix(digits);
   assert.equal(cells.length, DM_SIZE * DM_SIZE);
   assert.equal(cells.map((c) => (c.dark ? 1 : 0)).join(''), reference, digits);
 }
-ok('рисунок совпал с эталоном bwip-js на ' + Object.keys(DM_REFERENCE).length + ' примерах');
-console.log(`\nЭнкодер: все проверки пройдены (${checks + compared}).`);
+ok(`the pattern matches the bwip-js reference for ${Object.keys(DM_REFERENCE).length} samples`);
+console.log(`\nEncoder: all checks passed (${checks + compared}).`);

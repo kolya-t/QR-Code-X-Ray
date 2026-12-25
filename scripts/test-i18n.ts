@@ -1,4 +1,4 @@
-/** Английская версия не должна содержать кириллицы, а обе — пустых мест и undefined. */
+/** The English version must not contain Cyrillic, and neither may have empty strings or undefined. */
 import { diagnose, emptyDamage, Op, stampLogo, type DamageLayer } from '../src/qr/damage';
 import { EC_LEVELS, encodeQr } from '../src/qr/encoder';
 import { describeModule } from '../src/lib/describe';
@@ -9,9 +9,9 @@ let checks = 0;
 const errors = new Set<string>();
 function check(text: string, lang: 'ru' | 'en' | 'any', where: string) {
   checks++;
-  if (!text || /undefined|NaN|\[object/.test(text)) errors.add(`${where}: пустой или сломанный текст «${text}»`);
-  if (lang === 'en' && /[а-яё]/i.test(text)) errors.add(`${where}: кириллица в английском «${text}»`);
-  if (lang === 'ru' && !/[а-яё]/i.test(text)) errors.add(`${where}: нет русского текста «${text}»`);
+  if (!text || /undefined|NaN|\[object/.test(text)) errors.add(`${where}: empty or broken text “${text}”`);
+  if (lang === 'en' && /[а-яё]/i.test(text)) errors.add(`${where}: Cyrillic in English “${text}”`);
+  if (lang === 'ru' && !/[а-яё]/i.test(text)) errors.add(`${where}: no Russian text in “${text}”`);
 }
 
 const texts = ['A', 'HELLO QR', 'https://example.com/demo', 'Crème brûlée', '☕ 5€', 'x'.repeat(40)];
@@ -21,16 +21,16 @@ for (const text of texts) {
     for (const lang of ['ru', 'en'] as const) {
       qr.modules.forEach((m, i) => {
         const d = describeModule(qr, i, TRANSLATE[lang]);
-        check(d.title, lang, `${text}/${level}/${m.type}/заголовок`);
-        check(d.text, lang, `${text}/${level}/${m.type}/текст`);
-        check(`${d.term}. ${d.deep}`, lang, `${text}/${level}/${m.type}/для инженера`);
-        check(d.term, lang === 'en' ? 'en' : 'any', `${text}/${level}/${m.type}/термин`);
+        check(d.title, lang, `${text}/${level}/${m.type}/title`);
+        check(d.text, lang, `${text}/${level}/${m.type}/text`);
+        check(`${d.term}. ${d.deep}`, lang, `${text}/${level}/${m.type}/deep`);
+        check(d.term, lang === 'en' ? 'en' : 'any', `${text}/${level}/${m.type}/term`);
       });
       for (const n of [0, 1, 2, 5, 11, 21, 44]) {
         for (const f of [bytes, cells, words]) check(f(n, TRANSLATE[lang]), lang, f.name);
       }
     }
-    // Закрашиваем каждый квадрат 5×5: так срабатывают все причины отказа.
+    // Painting every 5×5 square triggers all the failure reasons.
     const layers: DamageLayer[] = [stampLogo(qr.size)];
     const side = emptyDamage(qr.size).side;
     for (const op of [Op.White, Op.Black, Op.Invert]) {
@@ -45,8 +45,8 @@ for (const text of texts) {
     for (const layer of layers) {
       for (const cause of diagnose(qr, layer).causes) {
         for (const lang of ['ru', 'en'] as const) {
-          check(cause.plain[lang], lang, 'причина');
-          check(cause.deep[lang], lang, 'причина для инженера');
+          check(cause.plain[lang], lang, 'cause');
+          check(cause.deep[lang], lang, 'cause, deep');
         }
       }
     }
@@ -55,7 +55,7 @@ for (const text of texts) {
 
 if (errors.size) {
   console.error([...errors].slice(0, 20).join('\n'));
-  console.error(`Ошибок: ${errors.size}`);
+  console.error(`Errors: ${errors.size}`);
   process.exit(1);
 }
-console.log(`Тексты на двух языках: ${checks} проверок, ошибок нет`);
+console.log(`Texts in two languages: ${checks} checks, no errors`);

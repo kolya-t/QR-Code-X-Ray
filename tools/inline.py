@@ -1,4 +1,4 @@
-# Собирает dist/ в один файл dist/single/index.html: так страница выкладывается артефактом.
+# Packs dist/ into one file, dist/single/index.html: this is how the page is published as an artifact.
 import re,glob,os,base64
 D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../dist/')
 h=open(D+'index.html').read()
@@ -10,4 +10,4 @@ h=h.replace('</title>','</title>\n    <meta name="claude:search" content="An int
 wasm=base64.b64encode(open(glob.glob(D+'assets/*.wasm')[0],'rb').read()).decode()
 h=h.replace('</body>','<script type="text/plain" id="zxing-wasm">'+wasm+'</script>\n<script type="module">'+js+'</script>\n  </body>')
 os.makedirs(D+'single',exist_ok=True)
-open(D+'single/index.html','w').write(h); print('dist/single/index.html,', len(h)//1024, 'КБ')
+open(D+'single/index.html','w').write(h); print('dist/single/index.html,', len(h)//1024, 'KB')

@@ -1,4 +1,4 @@
-/** Сканер для тестов: в Node файл .wasm читается с диска. */
+/** The scanner for tests: in Node the .wasm file is read from disk. */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { loadScanner } from '../src/qr/scan';

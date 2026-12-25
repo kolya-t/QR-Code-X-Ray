@@ -1,4 +1,4 @@
-// Коды для телефона и игры: читаем пиксели со страницы, играем касанием.
+// Phone codes and games: read pixels from the page, play by touch.
 const { chromium, devices } = require('playwright');
 const { readBarcodes, prepareZXingModule } = require('zxing-wasm/reader');
 const file = require('fs').readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm'));
@@ -10,8 +10,8 @@ await Promise.all([['iphone','iPhone 15'],['pixel','Pixel 7'],['desktop',null]].
 for(const lang of ['ru','en']){ if(lang==='en'){await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await p.getByRole('button',{name:'English'}).click();}
  for(const [n,want] of lang==='ru'?[['Wi-Fi','WIFI:T:WPA;S:Home-Guest'],['Контакт','BEGIN:VCARD'],['Событие','BEGIN:VCALENDAR'],['Точка на карте','https://maps.google.com'],['Сообщение','SMSTO:+1']]:[['Wi-Fi','WIFI:T:WPA'],['Contact','BEGIN:VCARD'],[/event/i,'BEGIN:VCALENDAR'],[/map/i,'https://maps.google.com'],[/message|text/i,'SMSTO:+1']]){
   const btn=L.getByRole('button',{name:n}).or(L.getByRole('radio',{name:n})).first(); await btn.click(); await p.waitForTimeout(200); const t=await read(L.locator('canvas').first()); const box=await L.locator('canvas').first().boundingBox(); ok(`${k} ${lang} ${want}`,t&&t.startsWith(want)&&(lang==='ru'||!/[а-яё]/i.test(t)),Math.round(box.width)+'px'); }}
-const g=L.locator('canvas').last(); ok(k+' код игры читается с экрана',(await read(g))?.includes('<'));
+const g=L.locator('canvas').last(); ok(k+' game code scans from the screen',(await read(g))?.includes('<'));
 const y0=await p.evaluate(()=>scrollY); await L.getByRole('button',{name:/play/i}).first().click(); await p.waitForTimeout(500); const fr=L.locator('iframe'); const bx=await fr.boundingBox(); const h=await fr.contentFrame(); 
-const shot=()=>fr.screenshot().then(x=>x.toString('base64')); const a=await shot(); const y1=await p.evaluate(()=>scrollY); if(d)await p.touchscreen.tap(bx.x+bx.width/2,bx.y+bx.height*.15);else{await p.keyboard.press('ArrowDown');await p.keyboard.press('ArrowDown')} await p.waitForTimeout(500); ok(k+' змейка движется, страница стоит',a!==await shot()&&y1===await p.evaluate(()=>scrollY));
-await L.getByRole('radio',{name:'Breakout'}).click(); await p.waitForTimeout(200); ok(k+' смена игры закрывает прежнюю',(await fr.count())===0); await L.getByRole('button',{name:/play/i}).first().click(); await p.waitForTimeout(500); ok(k+' без ошибок и без прокрутки вбок',errs.length===0&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),errs.join());}));
-console.log(bad?'ПРОВАЛОВ '+bad:'ВСЁ ОК');await b.close()})()
+const shot=()=>fr.screenshot().then(x=>x.toString('base64')); const a=await shot(); const y1=await p.evaluate(()=>scrollY); if(d)await p.touchscreen.tap(bx.x+bx.width/2,bx.y+bx.height*.15);else{await p.keyboard.press('ArrowDown');await p.keyboard.press('ArrowDown')} await p.waitForTimeout(500); ok(k+' the snake moves, the page stays',a!==await shot()&&y1===await p.evaluate(()=>scrollY));
+await L.getByRole('radio',{name:'Breakout'}).click(); await p.waitForTimeout(200); ok(k+' switching the game closes the previous one',(await fr.count())===0); await L.getByRole('button',{name:/play/i}).first().click(); await p.waitForTimeout(500); ok(k+' no errors and no sideways scrolling',errs.length===0&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),errs.join());}));
+console.log(bad?'FAILED '+bad:'ALL OK');await b.close()})()

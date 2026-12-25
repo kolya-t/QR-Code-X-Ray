@@ -1,19 +1,19 @@
-# Рентген QR-кода (QR Code X-Ray): что важно знать
+# QR Code X-Ray: what to know
 
-Интерактивный образовательный сайт о QR-кодах. Общаемся по-русски, на «ты». Устройство кода описано в `README.md`.
+An interactive educational site about QR codes, live at https://kolya-t.github.io/QR-Code-X-Ray/. Talk to the owner in Russian, informally. `README.md` describes how the code is organized.
 
-## Договорённости
+## Agreements
 
-- **Читатель:** около 18 лет, без подготовки. Понятно с первого раза, но не по-детски. Сначала смысл обычными словами. Термины, формулы и точные значения видны всегда, но выделены: рамка «Инженерные подробности» или строка моноширинным шрифтом (`src/components/Engineering.tsx`). В них только то, чего нет в основном тексте.
-- **Вид:** швейцарский инженерный чертёж. Нельзя: тёмный неоновый фон, фиолетово-синие градиенты, свечение, стекло, одинаковые карточки с эмодзи, рекламные слова. Цвет кодирует только слой кода.
-- **Палитра:** фон `#F5F2EB`, панели `#ECE8DF`, линии `#D6D0C4`, текст `#1B1A17`, вторичный `#5F5B52`; опорные `#3A3832`, формат `#B86B1B`, данные `#1D5B9B`, запас `#2E6F5E`, повреждение `#B91C1C`. Шрифты IBM Plex Sans и IBM Plex Mono.
-- **QR** всегда на белой карточке с тихой зоной 4 клетки (в разделе о стиле фон можно менять). Код с пометками о повреждениях должен читаться телефоном прямо с экрана, поэтому середина клетки остаётся чистой.
-- **Два языка:** каждая видимая строка идёт через `t('по-русски', 'in English')`, включая `aria-label` и `title`. По умолчанию открывается английский.
-- **Код:** комментарии по-русски, короткие, только о причинах.
-- **Коммиты:** сообщения на английском, в повелительном наклонении («Add…», «Fix…»), без строки `Claude-Session`.
-- **Коды для телефона** в разделе 08 должны открываться и на iPhone, и на Android.
+- **Reader:** about 18, no background needed. Clear on the first read but not childish. Plain words come first. Terms, formulas and exact values are always visible but set apart: an “Engineering details” frame or a monospaced line (`src/components/Engineering.tsx`). They hold only what the main text does not say.
+- **Look:** a Swiss engineering drawing. Not allowed: dark neon backgrounds, purple and blue gradients, glow, glass, identical cards with emoji, marketing talk. Color only encodes a layer of the code.
+- **Palette:** background `#F5F2EB`, panels `#ECE8DF`, lines `#D6D0C4`, text `#1B1A17`, secondary `#5F5B52`; function patterns `#3A3832`, format `#B86B1B`, data `#1D5B9B`, spare `#2E6F5E`, damage `#B91C1C`. Fonts: IBM Plex Sans and IBM Plex Mono.
+- **The QR code** always sits on a white card with a quiet zone of 4 cells (the style section may change the background). A damaged code must scan with a phone right from the screen, so marks leave the middle of a cell clean.
+- **Two languages:** every visible string goes through `t('по-русски', 'in English')`, including `aria-label` and `title`. The page opens in English.
+- **Everything except the site texts is in English:** comments, test output, documents, commit messages. Comments are short and explain only the reasons.
+- **Commits:** imperative mood (“Add…”, “Fix…”), without a `Claude-Session` line.
+- **Phone codes** in section 08 must open on both iPhone and Android.
 
-## Проверка перед сдачей
+## Checks before handing over
 
 ```bash
 npm test
@@ -23,19 +23,21 @@ node tools/e2e.cjs
 node tools/e2e-limits.cjs
 ```
 
-Сканируемость через ZXing должна быть 100 %. Скриптам в `tools/` нужен Playwright. Экраны смотреть на 1366×650, 1440×900, 820 и 390 пикселей, на обоих языках.
+Scanning with ZXing must be at 100%. The scripts in `tools/` need Playwright. Look at the page at 1366×650, 1440×900, 820 and 390 pixels, in both languages.
 
-`python3 tools/inline.py` собирает страницу в один файл `dist/single/index.html`, `node tools/check-single-file.cjs` проверяет его в песочнице. Этим файлом обновляется артефакт https://claude.ai/artifact/ChoXry8wEMQDyHE78YhyHw.
+`python3 tools/inline.py` packs the page into one file, `dist/single/index.html`, and `node tools/check-single-file.cjs` checks it in a sandbox. This file updates the artifact https://claude.ai/artifact/ChoXry8wEMQDyHE78YhyHw.
 
-## Как заливать в GitHub из облачной сессии
+## Publishing
 
-Аккаунт GitHub к Claude не привязан, поэтому API и pull request отсюда недоступны, а `git push` работает с ключом из переменной среды `QR_PUSH_TOKEN`. Ключ не печатать и не записывать в файлы или адрес репозитория.
+Every push to `main` runs `.github/workflows/pages.yml`: tests, build, GitHub Pages. A failed test stops the release.
+
+The GitHub account is not linked to Claude, so the API and pull requests are not available from a cloud session, while `git push` works with the key from the environment variable `QR_PUSH_TOKEN`. Never print the key or write it to files or to the repository address.
 
 ```bash
 git -c http.extraHeader="Authorization: Basic $(printf 'x-access-token:%s' "$QR_PUSH_TOKEN" | base64 -w0)" push origin HEAD
 ```
 
-## Что дальше
+## What is next
 
-1. Владелец проверяет пять кодов раздела 08 на iPhone и Android и смотрит содержание страницы.
-2. Затем оформление: 2–3 варианта первого экрана и одного раздела на выбор, ограничения выше остаются.
+1. The owner checks the five codes of section 08 on an iPhone and an Android phone and reviews the content.
+2. Then the design: 2–3 versions of the first screen and one section to choose from, within the limits above.
