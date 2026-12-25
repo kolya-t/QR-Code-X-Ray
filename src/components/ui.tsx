@@ -1,5 +1,4 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { useT } from '../lib/lang';
 
 interface SegmentedProps<T extends string | number> {
   label: string;
@@ -103,21 +102,6 @@ export function Switch<T extends string>({ label, value, options, onChange }: Sw
           {o.label}
         </button>
       ))}
-    </div>
-  );
-}
-
-/** The same for a longer list: arrows on both sides go through it one by one. */
-export function Picker<T extends string>({ label, value, options, onChange }: SwitchProps<T>) {
-  const t = useT();
-  const step = (dir: number) => onChange(options[(options.findIndex((o) => o.value === value) + dir + options.length) % options.length].value);
-  return (
-    <div role="group" aria-label={label} className="flex items-stretch px-1 font-mono text-[14px]">
-      <button type="button" aria-label={t('Предыдущий стиль', 'Previous style')} onClick={() => step(-1)} className="px-2.5 text-[18px] -outline-offset-2">‹</button>
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className="cursor-pointer appearance-none bg-transparent text-center font-semibold underline decoration-2 underline-offset-4 -outline-offset-2 [text-align-last:center]">
-        {options.map((o) => <option key={o.value} value={o.value} className="bg-white text-black">{o.label}</option>)}
-      </select>
-      <button type="button" aria-label={t('Следующий стиль', 'Next style')} onClick={() => step(1)} className="px-2.5 text-[18px] -outline-offset-2">›</button>
     </div>
   );
 }

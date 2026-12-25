@@ -24,7 +24,7 @@ interface Callout {
 }
 
 /** Where the lines to the four labels start, for a symbol of any size and level. */
-export function callouts({ size, modules }: QrCode): Callout[] {
+function callouts({ size, modules }: QrCode): Callout[] {
   const edge = QUIET_ZONE + size;
   const right = (row: number): Callout => ({ from: [edge, QUIET_ZONE + row + 0.5], mark: [edge + 2, QUIET_ZONE + row + 0.5] });
   const ec = Array.from({ length: size }, (_, col) => col).filter((col) => modules[(size - 1) * size + col].type === 'ec');
