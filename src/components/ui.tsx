@@ -19,7 +19,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
     <div
       role="radiogroup"
       aria-label={label}
-      className={`flex border border-ink ${className}`}
+      className={`seg flex border border-ink ${className}`}
       onKeyDown={(e) => {
         const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
         if (!dir) return;
@@ -59,7 +59,7 @@ export function Button({ on, strong, className = '', ...rest }: ButtonHTMLAttrib
     <button
       type="button"
       aria-pressed={on}
-      className={`min-h-10 border border-ink px-3 py-1.5 text-[14px] leading-tight disabled:opacity-40 ${strong ? 'text-center font-semibold' : 'text-left'} ${
+      className={`btn min-h-10 border border-ink px-3 py-1.5 text-[14px] leading-tight disabled:opacity-40 ${strong ? 'text-center font-semibold' : 'text-left'} ${
         on || strong ? 'bg-ink text-paper' : 'bg-white/50 enabled:hover:bg-white'
       } ${className}`}
       {...rest}

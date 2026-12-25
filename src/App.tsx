@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { BarcodeChapter } from './components/chapters/BarcodeChapter';
 import { LettersChapter } from './components/chapters/LettersChapter';
 import { LimitsChapter } from './components/chapters/LimitsChapter';
@@ -8,13 +8,20 @@ import { SabotageChapter } from './components/chapters/SabotageChapter';
 import { SnakeChapter } from './components/chapters/SnakeChapter';
 import { StyleChapter } from './components/chapters/StyleChapter';
 import { HeroQrWorkbench } from './components/HeroQrWorkbench';
-import { Overview } from './components/Overview';
 import { SectionNav } from './components/SectionNav';
 import { LangContext, TRANSLATE, type Lang } from './lib/lang';
 import { useSessionState } from './lib/session';
+import { applyStyle, isStyle, STYLE_IDS, STYLES, type StyleId } from './styles';
 import { EC_LEVELS, encodeQr, QrCapacityError, type EcLevel, type QrCode } from './qr/encoder';
 
+const asked = new URLSearchParams(window.location.search).get('style') ?? import.meta.env.VITE_STYLE ?? '';
+
 export function App() {
+  const [style, setStyle] = useSessionState<StyleId>('qr-xray:style', isStyle(asked) ? asked : 'drawing', isStyle);
+  // Before the children render: they read the colors while drawing.
+  useMemo(() => applyStyle(style), [style]);
+  const { Hero } = STYLES[style];
+
   const [lang, setLang] = useSessionState<Lang>('qr-xray:language', 'en', (v) => v === 'ru' || v === 'en');
   const t = TRANSLATE[lang];
   const title = t('Рентген QR-кода', 'QR Code X-Ray');
@@ -50,22 +57,18 @@ export function App() {
   last.current = attempt !== null && !(attempt instanceof QrCapacityError) ? attempt : (last.current ?? encodeQr('HELLO QR', level));
   const qr = last.current;
 
+  const lead = t(
+    'QR-код — это текст, записанный тёмными и светлыми клетками. Здесь он раскрашен по частям: видно, из чего он состоит и в каком порядке его читает сканер.',
+    'A QR code is text written in dark and light cells. This one is colored by part to show what it is made of and the order a scanner reads it in.',
+  );
+
   return (
     <LangContext value={lang}>
+      <Fragment key={style}>
       <SectionNav lang={lang} onLang={setLang} />
-      <div className="mx-auto max-w-[1560px] px-4 pb-16 sm:px-6 lg:px-8">
-        <header className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1.5 py-3">
-          <h1 className="text-[clamp(1.6rem,1.2rem+1.4vw,2.4rem)] leading-none font-bold tracking-[-0.01em] uppercase">{title}</h1>
-          <p className="text-[17px] leading-snug">
-            {t(
-              'QR-код — это текст, записанный тёмными и светлыми клетками. Здесь он раскрашен по частям: видно, из чего он состоит и в каком порядке его читает сканер.',
-              'A QR code is text written in dark and light cells. This one is colored by part to show what it is made of and the order a scanner reads it in.',
-            )}
-          </p>
-        </header>
-
+      <Hero title={title} lead={lead} />
+      <div className="sheet mx-auto max-w-[1560px] px-4 pb-24 sm:px-6 lg:px-8">
         <main>
-          <Overview />
           <HeroQrWorkbench qr={qr} draft={draft} level={level} error={error} onText={setDraft} onLevel={setLevel} />
           <BarcodeChapter />
           <LettersChapter qr={qr} />
@@ -85,6 +88,12 @@ export function App() {
             )}
           </p>
         </footer>
+      </div>
+      </Fragment>
+      <div className="lab" role="radiogroup" aria-label={t('Стиль страницы', 'Page style')}>
+        {STYLE_IDS.map((id) => (
+          <button key={id} type="button" role="radio" aria-checked={id === style} onClick={() => setStyle(id)}>{t(STYLES[id].name.ru, STYLES[id].name.en)}</button>
+        ))}
       </div>
     </LangContext>
   );

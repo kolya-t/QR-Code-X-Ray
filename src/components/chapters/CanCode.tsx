@@ -5,7 +5,7 @@ import { DM_SIZE, encodeDataMatrix } from '../../qr/dataMatrix';
 import { encodeQr, QUIET_ZONE } from '../../qr/encoder';
 import { EngNote } from '../Engineering';
 
-const DM_COLOR = { frame: STEEL, ticks: STEEL, data: DATA, ec: EC, fill: STEEL };
+const dmColor = () => ({ frame: STEEL, ticks: STEEL, data: DATA, ec: EC, fill: STEEL });
 const DM_QUIET = 1;
 
 function Cells({ size, quiet, color, label }: { size: number; quiet: number; color: (i: number) => string | null; label: string }) {
@@ -51,7 +51,7 @@ export function CanCode({ text }: { text: string }) {
         </EngNote>
       </div>
       <div className="grid max-w-[34rem] items-end gap-x-6" style={{ gridTemplateColumns: `${dmSide}fr ${qrSide}fr` }}>
-        <Cells size={DM_SIZE} quiet={DM_QUIET} label={t(`Data Matrix с числом ${text}`, `Data Matrix holding ${text}`)} color={(i) => (dm[i].dark ? DM_COLOR[dm[i].kind] : null)} />
+        <Cells size={DM_SIZE} quiet={DM_QUIET} label={t(`Data Matrix с числом ${text}`, `Data Matrix holding ${text}`)} color={(i) => (dm[i].dark ? dmColor()[dm[i].kind] : null)} />
         <Cells size={qr.size} quiet={QUIET_ZONE} label={t(`QR-код с числом ${text}`, `QR code holding ${text}`)} color={(i) => (qr.modules[i].value ? TYPE_COLOR[qr.modules[i].type] : null)} />
         <p className="mt-2 self-start text-[16px] leading-snug"><b className="font-semibold">Data Matrix</b><br />{DM_SIZE}×{DM_SIZE}</p>
         <p className="mt-2 self-start text-[16px] leading-snug"><b className="font-semibold">{t('QR-код', 'QR code')}</b><br />{t(`${qr.size}×${qr.size}, меньше не бывает`, `${qr.size}×${qr.size}, the smallest there is`)}</p>

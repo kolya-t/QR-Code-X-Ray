@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { pick, useT, type Lang, type Text } from '../lib/lang';
 
 /** An empty id is the top of the page. Only sections have a number. */
-const SECTIONS: { id: string; title: Text }[] = [
+export const SECTIONS: { id: string; title: Text }[] = [
   { id: '', title: { ru: 'Обзор', en: 'Overview' } },
   { id: 'stand', title: { ru: 'Стенд', en: 'Try it' } },
   { id: 'barcode', title: { ru: 'Штрихкод', en: 'Barcode' } },
@@ -81,7 +81,7 @@ export function SectionNav({ lang, onLang }: Props) {
   };
 
   return (
-    <div className="sticky top-0 z-20 border-b border-ink bg-paper">
+    <div className="nav sticky top-0 z-20 border-b border-ink bg-paper">
       <div className="mx-auto flex h-11 max-w-[1560px] items-stretch pr-4 sm:px-6 lg:px-8">
         <nav ref={strip} aria-label={t('Разделы', 'Sections')} className="relative flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
           {SECTIONS.map((s, i) => {

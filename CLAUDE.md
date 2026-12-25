@@ -5,8 +5,8 @@ An interactive educational site about QR codes, live at https://kolya-t.github.i
 ## Agreements
 
 - **Reader:** about 18, no background needed. Clear on the first read but not childish. Plain words come first. Terms, formulas and exact values are always visible but set apart: an “Engineering details” frame or a monospaced line (`src/components/Engineering.tsx`). They hold only what the main text does not say.
-- **Look:** a Swiss engineering drawing. Not allowed: dark neon backgrounds, purple and blue gradients, glow, glass, identical cards with emoji, marketing talk. Color only encodes a layer of the code.
-- **Palette:** background `#F5F2EB`, panels `#ECE8DF`, lines `#D6D0C4`, text `#1B1A17`, secondary `#5F5B52`; function patterns `#3A3832`, format `#B86B1B`, data `#1D5B9B`, spare `#2E6F5E`, damage `#B91C1C`. Fonts: IBM Plex Sans and IBM Plex Mono.
+- **Look:** three styles with a switcher at the bottom right: Drawing (a Swiss engineering drawing, the default), Blocks and Receipt. Each is a palette and a first screen in `src/styles/`; the sections are shared. The owner rejected Poster, Film, Pixels, Embroidery, Can, Newspaper and Metro. Not allowed in any style: dark neon backgrounds, purple and blue gradients, glow, glass, identical cards with emoji, marketing talk. Color only encodes a layer of the code.
+- **Palette of Drawing:** background `#F5F2EB`, panels `#ECE8DF`, lines `#D6D0C4`, text `#1B1A17`, secondary `#5F5B52`; function patterns `#3A3832`, format `#B86B1B`, data `#1D5B9B`, spare `#2E6F5E`, damage `#B91C1C`. Fonts: IBM Plex Sans and IBM Plex Mono.
 - **The QR code** always sits on a white card with a quiet zone of 4 cells (the style section may change the background). A damaged code must scan with a phone right from the screen, so marks leave the middle of a cell clean.
 - **Two languages:** every visible string goes through `t('по-русски', 'in English')`, including `aria-label` and `title`. The page opens in English.
 - **Everything except the site texts is in English:** comments, test output, documents, commit messages. Comments are short and explain only the reasons.
@@ -25,7 +25,7 @@ node tools/e2e-limits.cjs
 
 Scanning with ZXing must be at 100%. The scripts in `tools/` need Playwright. Look at the page at 1366×650, 1440×900, 820 and 390 pixels, in both languages.
 
-`python3 tools/inline.py` packs the page into one file, `dist/single/index.html`, and `node tools/check-single-file.cjs` checks it in a sandbox. This file updates the artifact https://claude.ai/artifact/ChoXry8wEMQDyHE78YhyHw.
+`python3 tools/inline.py` packs the page into one file, `dist/single/index.html`, and `node tools/check-single-file.cjs` checks it in a sandbox. The owner reviews the live site, so the artifact is updated only on request: https://claude.ai/artifact/ChoXry8wEMQDyHE78YhyHw.
 
 ## Publishing
 
@@ -40,4 +40,4 @@ git -c http.extraHeader="Authorization: Basic $(printf 'x-access-token:%s' "$QR_
 ## What is next
 
 1. The owner checks the five codes of section 08 on an iPhone and an Android phone and reviews the content.
-2. Then the design: 2–3 versions of the first screen and one section to choose from, within the limits above.
+2. The owner picks one of the three styles or keeps the switcher.

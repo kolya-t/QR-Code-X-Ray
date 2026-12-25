@@ -10,7 +10,7 @@ import { useT } from '../lib/lang';
 export function EngNote({ children, className = '' }: { children: ReactNode; className?: string }) {
   const t = useT();
   return (
-    <aside className={`border border-ink ${className}`}>
+    <aside className={`eng border border-ink ${className}`}>
       <p className="border-b border-rule px-3 py-1 font-mono text-[13px] leading-snug text-muted">{t('Инженерные подробности', 'Engineering details')}</p>
       <div className="px-3 py-2 text-[15px] leading-snug">{children}</div>
     </aside>
@@ -19,7 +19,7 @@ export function EngNote({ children, className = '' }: { children: ReactNode; cla
 
 /** One line of details under a paragraph. */
 export function EngLine({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <p className={`border-l border-ink pl-2.5 font-mono text-[13px] leading-normal text-muted ${className}`}>{children}</p>;
+  return <p className={`eng-line border-l border-ink pl-2.5 font-mono text-[13px] leading-normal text-muted ${className}`}>{children}</p>;
 }
 
 /** A term of the standard next to the plain name. */

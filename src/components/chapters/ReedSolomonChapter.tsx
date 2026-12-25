@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type PointerEvent } from 'react';
 import { Canvas, useReducedMotion, type Draw } from '../../lib/Canvas';
-import { DAMAGE, DATA, EC, INK, MUTED, RULE, WHITE } from '../../lib/palette';
+import { DAMAGE, DATA, EC, INK, MUTED, PANEL, RULE, WHITE } from '../../lib/palette';
 import type { QrCode } from '../../qr/encoder';
 import { useT } from '../../lib/lang';
 import { bytes } from '../../lib/words';
@@ -65,7 +65,7 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
       ctx.fillRect(0, 0, w, h);
 
       if (hover !== null) {
-        ctx.fillStyle = '#F5F2EB';
+        ctx.fillStyle = PANEL;
         ctx.fillRect(X(hover - 0.5), PAD.top, iw / 7, ih);
       }
       ctx.strokeStyle = RULE;

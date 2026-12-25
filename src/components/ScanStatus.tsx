@@ -59,7 +59,7 @@ export function ScanStatus({ scan, expected, info, pending, reason, note }: Prop
 
   const counter = `${info.badCodewords.size} ${t('из', 'of')} ${info.correctable} ${t('допустимых', 'allowed')}`;
   return (
-    <div className={`border ${tone}`} role="status">
+    <div className={`verdict border ${tone}`} role="status">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 px-3.5 pt-2">
         <p className="min-w-0 text-[18px] leading-tight font-semibold [overflow-wrap:anywhere]">{verdict}</p>
         <p className="font-mono text-[14px]">

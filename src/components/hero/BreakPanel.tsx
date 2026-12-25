@@ -34,7 +34,7 @@ export function BreakPanel(p: Props) {
   const { flippedModules: changed, harmlessModules: harmless } = info;
   const notes = [
     changed + harmless === 0
-      ? t('Чёрная риска — предел.', 'The black tick is the limit.')
+      ? t('Риска на шкале — предел.', 'The tick on the scale is the limit.')
       : t(`Сменили цвет: ${cells(changed, t)}`, `Cells that changed color: ${changed}`) +
         t(
           `. Ещё ${cells(harmless, t)} ${plural(harmless, 'закрашена', 'закрашены', 'закрашены')} в свой же цвет, вреда от этого нет.`,

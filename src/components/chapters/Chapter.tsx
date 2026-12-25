@@ -18,8 +18,8 @@ interface Props {
 export function Chapter({ id, number, title, note, lead, deep, aside, children }: Props) {
   const heading = (
       <h2 id={`${id}-title`} tabIndex={-1} className="text-[clamp(1.6rem,1.2rem+1.5vw,2.3rem)] leading-[1.1] font-semibold tracking-[-0.01em] text-balance outline-none">
-        <span className="font-mono font-medium">{number}.</span> {title}
-        <span className="mt-1 block text-[0.6em] leading-snug font-normal tracking-normal text-muted">{note}</span>
+        <span className="chapter-no font-mono font-medium">{number}.</span> {title}
+        <span className="chapter-note mt-1 block text-[0.6em] leading-snug font-normal tracking-normal text-muted">{note}</span>
       </h2>
   );
   const text = (
@@ -30,7 +30,7 @@ export function Chapter({ id, number, title, note, lead, deep, aside, children }
   );
   if (aside) {
     return (
-      <section id={id} aria-labelledby={`${id}-title`} className="mt-16 border-t-2 border-ink pt-4 lg:mt-24">
+      <section id={id} aria-labelledby={`${id}-title`} className="chapter mt-16 border-t-2 border-ink pt-4 lg:mt-24">
         <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,min(48rem,58%))_minmax(0,1fr)]">
           <div className="lg:order-2">
             {heading}
@@ -43,7 +43,7 @@ export function Chapter({ id, number, title, note, lead, deep, aside, children }
     );
   }
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="mt-16 border-t-2 border-ink pt-4 lg:mt-24">
+    <section id={id} aria-labelledby={`${id}-title`} className="chapter mt-16 border-t-2 border-ink pt-4 lg:mt-24">
       <div className="grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         {heading}
         {text}

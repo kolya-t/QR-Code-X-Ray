@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, type Draw } from '../../lib/Canvas';
 import { drawPlain, fillCell, geometry } from '../../lib/drawQr';
-import { DAMAGE, INK, mix, STEEL, WHITE } from '../../lib/palette';
+import { DAMAGE, INK, PANEL, STEEL, WHITE, mix } from '../../lib/palette';
 import { MASK_FORMULAS, maskBit, type PenaltyReport, type QrCode } from '../../qr/encoder';
 import { pick, useT, type Text } from '../../lib/lang';
 import { Button } from '../ui';
@@ -124,7 +124,7 @@ export function MasksChapter({ qr, onText }: { qr: QrCode; onText: (t: string) =
       ctx.fillRect(0, 0, w, h);
       const g = geometry(w, h, qr.size, dpr, 1);
       for (const m of qr.modules) {
-        if (m.orderIndex < 0) fillCell(ctx, g, m.row, m.col, '#ECE8DF');
+        if (m.orderIndex < 0) fillCell(ctx, g, m.row, m.col, PANEL);
         else if (maskBit(selected, m.row, m.col)) fillCell(ctx, g, m.row, m.col, INK);
       }
     },

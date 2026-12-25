@@ -220,7 +220,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
   const draftBytes = utf8(draft).length;
 
   return (
-    <section id="stand" aria-labelledby="stand-title" className="mt-12 border-t-2 border-ink pt-4">
+    <section id="stand" aria-labelledby="stand-title" className="chapter mt-12 border-t-2 border-ink pt-4">
       <header className="mb-4 flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <h2 id="stand-title" tabIndex={-1} className="text-[clamp(1.4rem,1.1rem+1vw,1.9rem)] leading-tight font-semibold tracking-[-0.01em] outline-none">
           {t('Проверь его на прочность', 'Put it to the test')}

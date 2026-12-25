@@ -1,28 +1,41 @@
 import type { ModuleType } from '../qr/encoder';
 
-export const INK = '#1B1A17';
-export const MUTED = '#5F5B52';
-export const RULE = '#D6D0C4';
-export const PANEL = '#ECE8DF';
-export const STEEL = '#3A3832';
-export const BCH = '#B86B1B';
-export const DATA = '#1D5B9B';
-export const EC = '#2E6F5E';
-export const DAMAGE = '#B91C1C';
+/** Colors of one style. The canvases read them here, the page reads the same values as CSS variables. */
+export interface Palette {
+  paper: string;
+  panel: string;
+  rule: string;
+  ink: string;
+  muted: string;
+  steel: string;
+  bch: string;
+  data: string;
+  ec: string;
+  damage: string;
+}
+
+export const DRAWING: Palette = {
+  paper: '#F5F2EB', panel: '#ECE8DF', rule: '#D6D0C4', ink: '#1B1A17', muted: '#5F5B52',
+  steel: '#3A3832', bch: '#B86B1B', data: '#1D5B9B', ec: '#2E6F5E', damage: '#B91C1C',
+};
+
+export let { ink: INK, muted: MUTED, rule: RULE, panel: PANEL, paper: PAPER, steel: STEEL, bch: BCH, data: DATA, ec: EC, damage: DAMAGE } = DRAWING;
 export const WHITE = '#FFFFFF';
 
 /** Color only encodes a layer of the QR code. */
-export const TYPE_COLOR: Record<ModuleType, string> = {
-  finder: STEEL,
-  separator: STEEL,
-  timing: STEEL,
-  alignment: STEEL,
-  dark: STEEL,
-  format: BCH,
-  data: DATA,
-  ec: EC,
-  remainder: MUTED,
-};
+export const TYPE_COLOR = {} as Record<ModuleType, string>;
+
+/** Switches the colors. Importers see the new values because module exports are live. */
+export function applyPalette(p: Palette) {
+  ({ ink: INK, muted: MUTED, rule: RULE, panel: PANEL, paper: PAPER, steel: STEEL, bch: BCH, data: DATA, ec: EC, damage: DAMAGE } = p);
+  Object.assign(TYPE_COLOR, {
+    finder: STEEL, separator: STEEL, timing: STEEL, alignment: STEEL, dark: STEEL,
+    format: BCH, data: DATA, ec: EC, remainder: MUTED,
+  });
+  if (typeof document === 'undefined') return;
+  for (const [name, value] of Object.entries(p)) document.documentElement.style.setProperty(`--color-${name}`, value);
+}
+applyPalette(DRAWING);
 
 const cache = new Map<string, string>();
 const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
