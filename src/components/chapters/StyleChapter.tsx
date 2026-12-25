@@ -287,12 +287,12 @@ export function StyleChapter({ text }: { text: string }) {
         <>
           Сканер ZXing получает яркость (0,30 R + 0,59 G + 0,11 B)<Cite id="brightness" />, считает порог отдельно для каждого небольшого участка<Cite id="threshold" /> и смотрит на
           центр каждого модуля<Cite id="sampling" />. Поэтому круги почти не мешают, а оттенок сам по себе ничего не значит. Негатив, светлое на тёмном, умеют читать не все
-          сканеры<Cite id="inverted" />. Перед проверкой картинка здесь размывается, получает шум и неровный свет, как снимок камеры.
+          сканеры<Cite id="inverted" />. Сканеры DENSO WAVE светят на код красным и поэтому не видят красного на белом<Cite id="redLight" />, а камере телефона он не мешает. Перед проверкой картинка здесь размывается, получает шум и неровный свет, как снимок камеры.
         </>,
         <>
           The ZXing scanner receives brightness (0.30 R + 0.59 G + 0.11 B)<Cite id="brightness" />, sets a separate threshold for each small region<Cite id="threshold" /> and samples
           the center of every module<Cite id="sampling" />. That is why circles hardly matter and hue alone means nothing. Not every scanner reads a negative, light on
-          dark<Cite id="inverted" />. Before the check, the picture here is blurred and given noise and uneven light, like a camera shot.
+          dark<Cite id="inverted" />. DENSO WAVE scanners light the code in red, so they cannot see red on white<Cite id="redLight" />, while a phone camera has no trouble with it. Before the check, the picture here is blurred and given noise and uneven light, like a camera shot.
         </>,
       )}
     >

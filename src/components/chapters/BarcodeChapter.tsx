@@ -219,8 +219,8 @@ export function BarcodeChapter() {
         </div>
         <p className="mt-5 max-w-[80ch] text-[16px] leading-relaxed">
           {t(
-            'QR-код придумали в японской компании DENSO, чтобы следить за автодеталями на заводе: в прежние коды не помещалось всё нужное. Подразделение, где его создали, теперь называется DENSO WAVE.',
-            'The QR code was created at the Japanese company DENSO to track car parts in a factory: the older codes could not hold everything they needed. The division behind it is now called DENSO WAVE.',
+            'QR-код придумали в японской компании DENSO, чтобы следить за автодеталями на заводе: в штрихкод влезало около 20 знаков, и этого не хватало. Подразделение, где его создали, теперь называется DENSO WAVE.',
+            'The QR code was created at the Japanese company DENSO to track car parts in a factory: a barcode held about 20 characters, and that was not enough. The division behind it is now called DENSO WAVE.',
           )}<Cite id="history" />
         </p>
       </div>

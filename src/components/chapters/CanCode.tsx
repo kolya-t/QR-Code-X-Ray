@@ -41,14 +41,14 @@ export function CanCode({ text }: { text: string }) {
         <p className="mt-3">
           {t(
             'Штрихкод одинаков у всех банок одного напитка, а в Data Matrix помещается ещё и личный номер банки. В России по нему отслеживают товары в системе «Честный знак».',
-            'Every can of the same drink carries the same barcode, while Data Matrix has room for a serial number of that one can. Russia uses it this way to track goods such as drinks, medicine and shoes.',
+            'Every can of the same drink carries the same barcode, while Data Matrix has room for a serial number of that one can. Russia uses it this way to track goods such as medicine, shoes and tyres.',
           )}<Cite id="tracking" />
         </p>
         <EngNote className="mt-4">
           {t(
             `Здесь ECC 200, 14×14: 8 байт данных и 10 байт Рида — Соломона, чинит до 5 слов. Поле GF(256) задано полиномом 0x12D, а не 0x11D, как у QR. Маски нет. QR рядом: версия 1-M, ${qr.blocks[0].data.length} + ${qr.blocks[0].ec.length} байт.`,
             `This is ECC 200, 14×14: 8 data bytes and 10 Reed–Solomon bytes, up to 5 codewords fixed. GF(256) is built on the polynomial 0x12D rather than the 0x11D used by QR. There is no mask. The QR code next to it is version 1-M, ${qr.blocks[0].data.length} + ${qr.blocks[0].ec.length} bytes.`,
-          )}<Cite id="fields" />
+          )}<Cite id="dmSizes" /><Cite id="fields" />
         </EngNote>
       </div>
       <div className="grid max-w-[34rem] items-end gap-x-6" style={{ gridTemplateColumns: `${dmSide}fr ${qrSide}fr` }}>

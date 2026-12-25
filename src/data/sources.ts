@@ -18,7 +18,7 @@ export const SOURCES = {
   levels: {
     title: 'Error correction feature', by: both('DENSO WAVE'),
     url: 'https://www.qrcode.com/en/about/error_correction.html',
-    proves: { ru: 'уровни L, M, Q и H: 7, 15, 25 и 30%', en: 'levels L, M, Q and H: 7, 15, 25 and 30%' },
+    proves: { ru: 'уровни защиты и сколько кода они вернут', en: 'the levels and how much of the code they restore' },
   },
   checkDigit: {
     title: 'How to calculate a check digit manually', by: both('GS1'),
@@ -36,8 +36,8 @@ export const SOURCES = {
     proves: { ru: 'первая покупка по штрихкоду, 1974 год', en: 'the first purchase with a barcode, 1974' },
   },
   capacity: {
-    title: 'Information capacity and versions of the QR Code', by: both('DENSO WAVE'),
-    url: 'https://www.qrcode.com/en/about/version.html',
+    title: 'Information capacity: versions 31–40', by: both('DENSO WAVE'),
+    url: 'https://www.qrcode.com/en/about/versionPage/versionPage31_40.html',
     proves: { ru: 'размеры кодов и сколько в них влезает', en: 'code sizes and how much they hold' },
   },
   history: {
@@ -46,14 +46,19 @@ export const SOURCES = {
     proves: { ru: 'кто, когда и зачем придумал QR-код', en: 'who created the QR code, when and why' },
   },
   dataMatrix: {
-    title: 'GS1 DataMatrix Guideline', by: both('GS1'),
-    url: 'https://www.gs1.org/standards/gs1-datamatrix-guideline/25',
-    proves: { ru: 'рамка Data Matrix, 8 байт данных и 10 запасных', en: 'the Data Matrix border, 8 data and 10 spare bytes' },
+    title: 'Data Matrix', by: { ru: 'Википедия', en: 'Wikipedia' },
+    url: 'https://en.wikipedia.org/wiki/Data_Matrix',
+    proves: { ru: 'как устроен Data Matrix и его рамка', en: 'how Data Matrix and its border work' },
   },
   tracking: {
-    title: { ru: 'Честный знак', en: 'Chestny ZNAK' }, by: { ru: 'ЦРПТ, оператор системы', en: 'CRPT, the operator' },
-    url: { ru: 'https://честныйзнак.рф/o-chestnom-znake/', en: 'https://chestnyznak.ru/en/o-chestnom-znake/' },
+    title: { ru: 'Честный знак', en: 'Russia introduces national product labelling' }, by: { ru: 'ЦРПТ, оператор системы', en: 'Gowling WLG' },
+    url: { ru: 'https://честныйзнак.рф/o-chestnom-znake/', en: 'https://gowlingwlg.com/en-gb/insights-resources/articles/2021/russia-introduces-national-product-labelling' },
     proves: { ru: 'маркировка товаров в России', en: 'how goods are tracked in Russia' },
+  },
+  dmSizes: {
+    title: 'Version.java', by: both('ZXing'),
+    url: 'https://github.com/zxing/zxing/blob/master/core/src/main/java/com/google/zxing/datamatrix/decoder/Version.java',
+    proves: { ru: 'Data Matrix 14×14: 8 байт данных и 10 запасных', en: 'Data Matrix 14×14: 8 data and 10 spare bytes' },
   },
   fields: {
     title: 'GenericGF.java', by: both('ZXing'),
@@ -96,8 +101,8 @@ export const SOURCES = {
     proves: { ru: 'как считают запасные байты', en: 'how the spare bytes are calculated' },
   },
   curve: {
-    title: 'CS 70: Error correcting codes', by: { ru: 'Калифорнийский университет в Беркли', en: 'UC Berkeley' },
-    url: 'https://inst.eecs.berkeley.edu/~cs70/fa13/notes/n6.pdf',
+    title: 'Reed–Solomon error correction', by: { ru: 'Википедия', en: 'Wikipedia' },
+    url: 'https://en.wikipedia.org/wiki/Reed%E2%80%93Solomon_error_correction',
     proves: { ru: 'лишние точки на кривой возвращают потерянные', en: 'extra points on a curve bring lost ones back' },
   },
   raid: {
@@ -116,8 +121,8 @@ export const SOURCES = {
     proves: { ru: 'секрет, спрятанный в кривой', en: 'a secret hidden in a curve' },
   },
   wallets: {
-    title: 'MPC architecture', by: both('MetaMask'),
-    url: 'https://docs.metamask.io/embedded-wallets/infrastructure/mpc-architecture/',
+    title: 'SLIP-0039: Shamir’s secret-sharing for mnemonic codes', by: both('SatoshiLabs'),
+    url: 'https://github.com/satoshilabs/slips/blob/master/slip-0039.md',
     proves: { ru: 'схема Шамира в криптокошельке', en: 'Shamir’s scheme in a crypto wallet' },
   },
   bch: {
@@ -150,6 +155,11 @@ export const SOURCES = {
     url: 'https://github.com/zxing/zxing/blob/master/core/src/main/java/com/google/zxing/DecodeHintType.java',
     proves: { ru: 'чтение негатива включают отдельно', en: 'reading a negative is a separate option' },
   },
+  redLight: {
+    title: 'FAQ', by: both('DENSO WAVE'),
+    url: 'https://www.qrcode.com/en/faq.html',
+    proves: { ru: 'красный код и сканер с красным светом', en: 'a red code and a scanner with a red light' },
+  },
   split: {
     title: 'Structured append', by: both('DENSO WAVE'),
     url: 'https://www.qrcode.com/en/about/featurePage/featurePage6.html',
@@ -171,12 +181,12 @@ export const SOURCES = {
     proves: { ru: 'почему важно прочитать адрес', en: 'why the address is worth reading' },
   },
   eclipse: {
-    title: 'Total solar eclipse of 2 August 2027', by: both('timeanddate.com'),
-    url: 'https://www.timeanddate.com/news/astronomy/2027-total-eclipse-egypt',
+    title: 'Solar eclipse of August 2, 2027', by: { ru: 'Википедия', en: 'Wikipedia' },
+    url: 'https://en.wikipedia.org/wiki/Solar_eclipse_of_August_2,_2027',
     proves: { ru: 'затмение у Луксора', en: 'the eclipse near Luxor' },
   },
   iphone: {
-    title: 'Scan a QR code with your iPhone or iPad', by: both('Apple'),
+    title: { ru: 'Сканирование QR-кодов с помощью iPhone или iPad', en: 'Scan a QR code with your iPhone or iPad' }, by: both('Apple'),
     url: { ru: 'https://support.apple.com/ru-ru/102680', en: 'https://support.apple.com/en-us/102680' },
     proves: { ru: 'сканер в камере iPhone', en: 'the scanner in the iPhone camera' },
   },
