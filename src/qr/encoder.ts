@@ -570,3 +570,6 @@ export function segmentIndexOf(qr: QrCode, mod: QrModule): number {
   const cw = qr.codewords[mod.byteIndex];
   return qr.segmentOfBit[cw.dataIndex * 8 + (7 - mod.bitIndex)];
 }
+
+/** Сколько байт вмещает самый большой код, 177×177 клеток. */
+export const CAPACITY: Record<EcLevel, number> = { L: 2953, M: 2331, Q: 1663, H: 1273 };

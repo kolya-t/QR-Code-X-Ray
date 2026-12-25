@@ -8,14 +8,12 @@ import { pick, useT, type Text, type Translate } from '../../lib/lang';
 import { WHITE } from '../../lib/palette';
 import { bytes, en, plural } from '../../lib/words';
 import { frameMatrix, sideOf } from '../../qr/damage';
-import { EC_LEVELS, utf8, type EcLevel } from '../../qr/encoder';
+import { CAPACITY, EC_LEVELS, utf8, type EcLevel } from '../../qr/encoder';
 import { useScanner } from '../../lib/scanner';
 import { scanGrid } from '../../qr/scan';
 import { Button, Segmented } from '../ui';
 import { Chapter } from './Chapter';
 
-/** Сколько байт вмещает самый большой код, 177×177 клеток. */
-export const CAPACITY: Record<EcLevel, number> = { L: 2953, M: 2331, Q: 1663, H: 1273 };
 
 /** Разряды отделяем с пяти цифр: 2953, но 10 000 и 10,000. */
 const grouped = (n: number, t: Translate) =>

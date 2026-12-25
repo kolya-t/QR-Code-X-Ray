@@ -5,11 +5,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import QRCode from 'qrcode';
-import { CAPACITY } from '../src/components/chapters/LimitsChapter';
 import { EVENT_QR, GAMES, gameGrid, storedGrid, type GameId } from '../src/data/gameQr';
 import { PHONE_TEXTS, phoneCode, WIFI_SAMPLE, wifiText } from '../src/data/phoneCodes';
 import { frameMatrix, sideOf } from '../src/qr/damage';
-import { EC_LEVELS, utf8 } from '../src/qr/encoder';
+import { CAPACITY, EC_LEVELS, utf8 } from '../src/qr/encoder';
 import './load-scanner';
 import { scanGrid } from '../src/qr/scan';
 
