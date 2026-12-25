@@ -381,10 +381,11 @@ function WholeGame() {
                 )}
               </p>
               <p>
-                {t(
-                  'В 2020 году программист MattKC уместил в один QR-код «Змейку» для Windows.',
-                  'In 2020 the programmer MattKC fitted a Snake game for Windows into a single QR code.',
-                )}
+                {t('В 2020 году программист MattKC уместил в один QR-код ', 'In 2020 the programmer MattKC fitted ')}
+                <a href="https://mattkc.com/etc/snakeqr/" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4 hover:no-underline">
+                  {t('«Змейку» для Windows', 'a Snake game for Windows')}
+                </a>
+                {t('.', ' into a single QR code.')}
               </p>
             </div>
           </div>
