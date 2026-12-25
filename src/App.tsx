@@ -9,7 +9,7 @@ import { SnakeChapter } from './components/chapters/SnakeChapter';
 import { StyleChapter } from './components/chapters/StyleChapter';
 import { SectionNav } from './components/SectionNav';
 import { Cite, Sources } from './components/Sources';
-import { Switch } from './components/ui';
+import { Picker, Switch } from './components/ui';
 import { LangContext, TRANSLATE, type Lang } from './lib/lang';
 import { useSessionState } from './lib/session';
 import { applyStyle, isStyle, STYLE_IDS, STYLES, type StyleId } from './styles';
@@ -70,7 +70,7 @@ export function App() {
   return (
     <LangContext value={lang}>
       <SectionNav lang={lang} look={style}>
-        <Switch label={t('Стиль страницы', 'Page style')} value={style} onChange={setStyle} options={STYLE_IDS.map((id) => ({ value: id, label: t(STYLES[id].name.ru, STYLES[id].name.en) }))} />
+        <Picker label={t('Стиль страницы', 'Page style')} value={style} onChange={setStyle} options={STYLE_IDS.map((id) => ({ value: id, label: t(STYLES[id].name.ru, STYLES[id].name.en) }))} />
         <Switch
           label={t('Язык', 'Language')}
           value={lang}
