@@ -128,8 +128,8 @@ export function describeModule(qr: QrCode, index: number, t: Translate): Descrip
       return {
         ...base,
         ...say(
-          ['Всегда чёрная клетка', 'Так требует стандарт. Информации в ней нет.', 'Тёмный модуль', 'Его место зависит только от версии V: строка 4V + 9, столбец 8.'],
-          ['Always black', 'The standard says so. This cell carries no information.', 'Dark module', 'Its place depends only on the version V: row 4V + 9, column 8.'],
+          ['Всегда чёрная клетка', 'Так требует стандарт.', 'Тёмный модуль', 'Его место зависит только от версии V: строка 4V + 9, столбец 8.'],
+          ['Always black', 'The standard says so.', 'Dark module', 'Its place depends only on the version V: row 4V + 9, column 8.'],
         ),
         group: [index],
       };
@@ -138,11 +138,11 @@ export function describeModule(qr: QrCode, index: number, t: Translate): Descrip
         ...base,
         ...say(
           [
-            'Лишние клетки', 'Байту нужно 8 клеток, а в конце их осталось только 7. Они ничего не значат.',
+            'Лишние клетки', 'Байту нужно 8 клеток, а в конце их осталось только 7.',
             'Остаточные биты', 'В них пишут нули, а маска действует и на них.',
           ],
           [
-            'Leftover cells', 'A byte needs 8 cells, and only 7 are left at the end. They mean nothing.',
+            'Leftover cells', 'A byte needs 8 cells, and only 7 are left at the end.',
             'Remainder bits', 'They are set to zero, and the mask applies to them too.',
           ],
         ),

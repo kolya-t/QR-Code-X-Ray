@@ -337,7 +337,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
         </label>
         {mode === 'inspect' && (
           <>
-            <InspectorPanel qr={qr} index={index} info={described} seen={seenValue} />
+            <InspectorPanel qr={qr} index={index} info={described} seen={seenValue} damaged={!clean} />
             <LayerLegend qr={qr} />
           </>
         )}
