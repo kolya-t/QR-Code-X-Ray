@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { EVENT_QR, GAMES, gameGrid, storedGrid, type GameId } from '../../data/gameQr';
 import { PHONE_TEXTS, phoneCode, WIFI_SAMPLE, wifiText } from '../../data/phoneCodes';
 import { Canvas, type Draw } from '../../lib/Canvas';
-import { useDetail } from '../../lib/detail';
 import { drawPlain, geometry } from '../../lib/drawQr';
 import { pick, useT, type Text, type Translate } from '../../lib/lang';
 import { WHITE } from '../../lib/palette';
@@ -12,6 +11,7 @@ import { CAPACITY, EC_LEVELS, utf8, type EcLevel } from '../../qr/encoder';
 import { useScanner } from '../../lib/scanner';
 import { scanGrid } from '../../qr/scan';
 import { Button, Segmented } from '../ui';
+import { EngLine, Term } from '../Engineering';
 import { Chapter } from './Chapter';
 
 
@@ -147,7 +147,6 @@ const PHONE_CODES: { id: PhoneId; label: Text; offer: Text }[] = [
 
 function WhatPhoneDoes() {
   const t = useT();
-  const detail = useDetail();
   const [id, setId] = useState<PhoneId>('wifi');
   const [draft, setDraft] = useState(WIFI_SAMPLE);
   // Последняя сеть, которая поместилась в код: она остаётся на экране, пока ввод недопустим.
@@ -250,9 +249,9 @@ function WhatPhoneDoes() {
           )}
           <h4 className="mt-4 text-[14px] text-muted">
             {t('Что записано в коде, слово в слово', 'What is stored in the code, word for word')}
-            {detail && t(`, версия ${version}-${level}, ${bytes(utf8(text).length, t)}`, `, version ${version}-${level}, ${bytes(utf8(text).length, t)}`)}
           </h4>
           <pre className="mt-1 border-l border-ink pl-3 font-mono text-[14px] leading-normal whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</pre>
+          <p className="mt-1.5"><Term>{t(`Версия ${version}-${level}, ${bytes(utf8(text).length, t)}.`, `Version ${version}-${level}, ${bytes(utf8(text).length, t)}.`)}</Term></p>
           <p className="mt-4 text-[14px] leading-snug text-muted">
             {t('На iPhone и на Android обычно хватает встроенной камеры, но многое зависит от телефона.', 'The built-in camera on an iPhone or Android is usually enough, but it depends on the phone.')}
           </p>
@@ -287,7 +286,6 @@ const GAME_IDS = Object.keys(GAME_TEXT) as GameId[];
 
 function WholeGame() {
   const t = useT();
-  const detail = useDetail();
   const [id, setId] = useState<GameId>('snake');
   // Программа, прочитанная из клеток; false — сканер не справился.
   const [program, setProgram] = useState<string | false | null>(null);
@@ -327,8 +325,8 @@ function WholeGame() {
               `${size}×${size} клеток, ${bytes(length, t)}: ${share(length, CAPACITY.L, t)} от того, что вмещает самый большой код.`,
               `${size}×${size} cells, ${bytes(length, t)}: ${share(length, CAPACITY.L, t)} of what the largest code can hold.`,
             )}
-            {detail && t(` Версия ${version}-L, байтовый режим.`, ` Version ${version}-L, byte mode.`)}
           </p>
+          <EngLine className="mt-1.5">{t(`Версия ${version}-L, байтовый режим.`, `Version ${version}-L, byte mode.`)}</EngLine>
         </div>
 
         <div>

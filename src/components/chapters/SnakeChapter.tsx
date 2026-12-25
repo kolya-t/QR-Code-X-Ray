@@ -4,10 +4,10 @@ import { codewordModules, hex, segmentModules, showChar } from '../../lib/descri
 import { fillCell, geometry, strokeGroup } from '../../lib/drawQr';
 import { DATA, EC, INK, mix, MUTED, TYPE_COLOR, WHITE } from '../../lib/palette';
 import type { QrCode } from '../../qr/encoder';
-import { useDetail } from '../../lib/detail';
 import { useT, type Translate } from '../../lib/lang';
 import { bytes } from '../../lib/words';
 import { BlockXor } from './BlockXor';
+import { EngNote, Term } from '../Engineering';
 import { Chapter } from './Chapter';
 
 interface Token {
@@ -21,40 +21,31 @@ interface Token {
   wide?: boolean;
 }
 
-function tokenize(qr: QrCode, detail: boolean, t: Translate): Token[] {
+function tokenize(qr: QrCode, t: Translate): Token[] {
   const out: Token[] = [];
   const pads: number[][] = [];
-  /** face и title: сначала обычными словами, затем терминами. */
-  const service = (key: string, face: [string, string], title: [string, string], sub: string, parts: number[][], color = DATA) =>
-    out.push({ key, face: face[Number(detail)], sub, title: title[Number(detail)], parts, color, wide: true });
+  const service = (key: string, face: string, title: string, sub: string, parts: number[][], color = DATA) =>
+    out.push({ key, face, sub, title, parts, color, wide: true });
   for (const s of qr.segments) {
     const part = segmentModules(qr, s);
     if (s.kind === 'mode') {
-      service('mode', t(['тип', 'режим'], ['type', 'mode']), t(['Тип записи: текст', 'Заголовок: байтовый режим'], ['Type of content: text', 'Header: byte mode']), s.bits, [part]);
+      service('mode', t('тип', 'type'), t('Тип записи: текст', 'Type of content: text'), s.bits, [part]);
     } else if (s.kind === 'length') {
-      service(
-        'len', t(['длина', 'длина'], ['length', 'length']),
-        t([`Длина текста: ${bytes(qr.textBytes, t)}`, `Заголовок: длина, ${qr.textBytes}`], [`Text length: ${bytes(qr.textBytes, t)}`, `Header: length, ${qr.textBytes}`]),
-        String(qr.textBytes), [part],
-      );
+      service('len', t('длина', 'length'), t(`Длина текста: ${bytes(qr.textBytes, t)}`, `Text length: ${bytes(qr.textBytes, t)}`), String(qr.textBytes), [part]);
     } else if (s.kind === 'char') {
       const face = showChar(s.char!);
       if (s.byteInChar === 0) out.push({ key: `c${s.charIndex}`, face, sub: '', color: DATA, title: t(`Знак «${face}»`, `Character “${face}”`), parts: [part] });
       else out[out.length - 1].parts.push(part);
     } else if (s.kind === 'terminator') {
-      service('end', t(['конец', 'конец'], ['end', 'end']), t(['Конец текста', 'Конец сообщения'], ['End of text', 'Terminator']), s.bits, [part]);
+      service('end', t('конец', 'end'), t('Конец текста', 'End of text'), s.bits, [part]);
     } else pads.push(part);
   }
   if (pads.length) {
     const n = bytes(pads.length, t);
-    service('pad', t(['пусто', 'заполнитель'], ['empty', 'padding']), t([`Свободное место: ${n}`, `Заполнитель: ${n} 0xEC, 0x11…`], [`Free space: ${n}`, `Padding: ${n}, 0xEC, 0x11…`]), `×${pads.length}`, pads);
+    service('pad', t('пусто', 'empty'), t(`Свободное место: ${n}`, `Free space: ${n}`), `×${pads.length}`, pads);
   }
   const ec = qr.codewords.filter((c) => c.kind === 'ec').map((c) => codewordModules(qr, c.index));
-  service(
-    'ec', t(['запас', 'Рид — Соломон'], ['spare', 'Reed–Solomon']),
-    t([`Запас: ${bytes(ec.length, t)}`, `Байты Рида — Соломона: ${ec.length}`], [`Spare: ${bytes(ec.length, t)}`, `Reed–Solomon bytes: ${ec.length}`]),
-    `×${ec.length}`, ec, EC,
-  );
+  service('ec', t('запас', 'spare'), t(`Запас: ${bytes(ec.length, t)}`, `Spare: ${bytes(ec.length, t)}`), `×${ec.length}`, ec, EC);
   return out;
 }
 
@@ -74,9 +65,8 @@ const byteOf = (qr: QrCode, part: number[]) => part.reduce((v, i) => (v << 1) | 
 
 export function SnakeChapter({ qr }: { qr: QrCode }) {
   const reduced = useReducedMotion();
-  const detail = useDetail();
   const t = useT();
-  const tokens = useMemo(() => tokenize(qr, detail, t), [qr, detail, t]);
+  const tokens = useMemo(() => tokenize(qr, t), [qr, t]);
   const [pinned, setPinned] = useState('c0');
   const [hover, setHover] = useState<string | null>(null);
   useEffect(() => setHover(null), [qr]);
@@ -196,58 +186,51 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
 
   const n = qr.blocks.length;
   let explain: string;
-  if (!detail) {
-    if (isChar && n > 1) {
-      explain = t(
-        `Длинный текст поделён на ${n} части, и их байты уложены вперемешку. Так одно пятно не съедает целое слово. Поэтому знак может оказаться разорван на куски.`,
-        `Long text is split into ${n} parts, and their bytes are shuffled together. That way one stain does not swallow a whole word. It also means a character can end up in pieces.`,
-      );
-    } else if (isChar) {
-      explain = t(
-        'Обычно знак занимает прямоугольник 2×4 клетки. Форма меняется там, где змейка разворачивается или обходит ориентир.',
-        'A character usually takes a 2×4 block of cells. The shape changes where the snake turns around or goes past a landmark.',
-      );
-    } else if (active.key === 'ec') {
-      explain = t(
-        'Запас занимает зелёную часть маршрута, сразу после текста. Букв в нём нет, только вычисленные числа. Зачем они нужны, показано в разделе 05.',
-        'The spare bytes take the green part of the route, right after the text. There are no letters in them, only calculated numbers. Section 05 shows what they are for.',
-      );
-    } else if (active.key === 'pad') {
-      explain = t(
-        'Текст короче, чем место под него. Остаток заполняют двумя чередующимися байтами, смысла в них нет.',
-        'The text is shorter than the space set aside for it. The rest is filled with two alternating bytes that mean nothing.',
-      );
-    } else {
-      explain = t(
-        'Служебная пометка: по ней сканер понимает, что именно он читает и где остановиться.',
-        'A service note: it tells the scanner what it is reading and where to stop.',
-      );
-    }
+  if (isChar && n > 1) {
+    explain = t(
+      `Длинный текст поделён на ${n} части, и их байты уложены вперемешку. Так одно пятно не съедает целое слово. Поэтому знак может оказаться разорван на куски.`,
+      `Long text is split into ${n} parts, and their bytes are shuffled together. That way one stain does not swallow a whole word. It also means a character can end up in pieces.`,
+    );
   } else if (isChar) {
-    const where = owners.join(', ');
-    explain =
-      t(
-        `Заголовок занял 12 бит, поэтому каждая буква сдвинута на полбайта и лежит на стыке кодовых слов (${where}). `,
-        `The header took 12 bits, so every letter is shifted by half a byte and straddles two codewords (${where}). `,
-      ) +
-      (n > 1
-        ? t(`Слова ${n} блоков чередуются, и половины буквы могут оказаться в разных концах кода.`, `The codewords of ${n} blocks are interleaved, so the halves of a letter can land at opposite ends of the code.`)
-        : t('Её фигура из 8 модулей меняется там, где змейка разворачивается или обходит служебный узел.', 'Its 8-module shape changes where the snake turns around or goes past a function pattern.'));
+    explain = t(
+      'Обычно знак занимает прямоугольник 2×4 клетки. Форма меняется там, где змейка разворачивается или обходит ориентир.',
+      'A character usually takes a 2×4 block of cells. The shape changes where the snake turns around or goes past a landmark.',
+    );
   } else if (active.key === 'ec') {
     explain = t(
-      'Зелёная часть маршрута начинается сразу после данных. Исходных букв в ней нет: только числа, вычисленные из них.',
-      'The green part of the route starts right after the data. It holds none of the original letters, only numbers calculated from them.',
+      'Запас занимает зелёную часть маршрута, сразу после текста. Букв в нём нет, только вычисленные числа. Зачем они нужны, показано в разделе 05.',
+      'The spare bytes take the green part of the route, right after the text. There are no letters in them, only calculated numbers. Section 05 shows what they are for.',
     );
   } else if (active.key === 'pad') {
     explain = t(
-      'Свободное место нельзя оставить пустым: байты 0xEC и 0x11 чередуются, пока данные не заполнят отведённый объём.',
-      'Free space cannot be left empty: bytes 0xEC and 0x11 alternate until the data capacity is full.',
+      'Текст короче, чем место под него. Остаток заполняют двумя чередующимися байтами, смысла в них нет.',
+      'The text is shorter than the space set aside for it. The rest is filled with two alternating bytes that mean nothing.',
     );
   } else {
     explain = t(
-      'Служебная запись, без которой сканер не узнает, как читать биты и где остановиться.',
-      'Service data the scanner needs in order to know how to read the bits and where to stop.',
+      'Служебная пометка: по ней сканер понимает, что именно он читает и где остановиться.',
+      'A service note: it tells the scanner what it is reading and where to stop.',
     );
+  }
+  let deep: string;
+  if (isChar) {
+    deep = t(
+      `Заголовок занял 12 бит, поэтому каждая буква сдвинута на полбайта и лежит на стыке кодовых слов: здесь это ${owners.join(', ')}.`,
+      `The header took 12 bits, so every letter is shifted by half a byte and straddles codewords: here they are ${owners.join(', ')}.`,
+    );
+  } else if (active.key === 'ec') {
+    deep = t(
+      `Кодовые слова Рида — Соломона: ${active.parts.length} из ${qr.codewords.length}${n > 1 ? `, блоков ${n}` : ''}.`,
+      `Reed–Solomon codewords: ${active.parts.length} of ${qr.codewords.length}${n > 1 ? `, in ${n} blocks` : ''}.`,
+    );
+  } else if (active.key === 'pad') {
+    deep = t('Байты-заполнители: 0xEC и 0x11 по очереди.', 'Pad codewords: 0xEC and 0x11 in turn.');
+  } else if (active.key === 'mode') {
+    deep = t('Индикатор режима 0100: байтовый режим.', 'Mode indicator 0100: byte mode.');
+  } else if (active.key === 'len') {
+    deep = t('Счётчик символов. В байтовом режиме занимает 8 бит, а начиная с версии 10 — 16.', 'Character count. In byte mode it takes 8 bits, and 16 from version 10 up.');
+  } else {
+    deep = t('Терминатор 0000 на месте индикатора режима.', 'Terminator: 0000 where a mode indicator would be.');
   }
 
   return (
@@ -283,8 +266,8 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
                   ))}
                 </div>
                 <p className="mt-1 font-mono text-[14px] text-muted">
-                  {!detail && part.length === 8 && t(`это число ${byteOf(qr, part)}`, `the number ${byteOf(qr, part)}`)}
-                  {detail && `${part.length === 8 ? `${hex(byteOf(qr, part))} = ${byteOf(qr, part)}, ` : t('4 бита, ', '4 bits, ')}${t('шаги', 'steps')} ${steps(qr, part, t)}`}
+                  {part.length === 8 ? t(`это число ${byteOf(qr, part)}`, `the number ${byteOf(qr, part)}`) : t('4 бита', '4 bits')}
+                  <Term className="ml-3">{part.length === 8 && `${hex(byteOf(qr, part))}, `}{t('шаги', 'steps')} {steps(qr, part, t)}</Term>
                 </p>
               </div>
             ))}
@@ -293,6 +276,7 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
           <p className="mt-4 text-[16px] leading-relaxed">
             {explain}
           </p>
+          <EngNote className="mt-4">{deep}</EngNote>
           <BlockXor qr={qr} cells={active.parts.length > 2 ? active.parts[0] : active.parts.flat()} color={active.color} />
         </div>
       }
@@ -320,7 +304,7 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
               style={{ borderColor: t.color, background: on ? t.color : WHITE, color: on ? WHITE : INK }}
             >
               <span className={t.wide ? 'text-[15px]' : 'font-mono text-[20px] font-medium'}>{t.face}</span>
-              <span className="font-mono text-[13px] opacity-80">{t.sub || t.parts.map((p) => (detail ? byteOf(qr, p).toString(16).toUpperCase().padStart(2, '0') : byteOf(qr, p))).join(' ')}</span>
+              <span className="font-mono text-[13px] opacity-80">{t.sub || t.parts.map((p) => byteOf(qr, p)).join(' ')}</span>
             </button>
           );
         })}

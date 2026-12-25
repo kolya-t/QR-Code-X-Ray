@@ -99,7 +99,7 @@ export function BarcodeChapter() {
     (ctx, w, h, dpr) => {
       ctx.fillStyle = WHITE;
       ctx.fillRect(0, 0, w, h);
-      drawSymbol(ctx, geometry(w, h, qr.size, dpr), qr, { xray: true, camera: false, damage: layer });
+      drawSymbol(ctx, geometry(w, h, qr.size, dpr), qr, { xray: true, damage: layer });
     },
     [qr, layer],
   );

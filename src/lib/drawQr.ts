@@ -58,8 +58,8 @@ export function strokeGroup(ctx: Ctx, g: Geometry, size: number, group: Iterable
 
 export interface SymbolStyle {
   xray: boolean;
-  /** Чистый контраст без единой пометки: только то, что увидит камера. */
-  camera: boolean;
+  /** Чёрное и белое без единой пометки о повреждениях. */
+  unmarked?: boolean;
   damage: DamageLayer;
   highlight?: readonly number[];
   secondary?: readonly number[];
@@ -83,36 +83,38 @@ export function drawSymbol(ctx: Ctx, g: Geometry, qr: QrCode, style: SymbolStyle
       const col = c - QUIET_ZONE;
       const inside = row >= 0 && col >= 0 && row < size && col < size;
       const dark = seen[i] === 1;
-      if (style.camera) {
+      if (style.unmarked) {
         if (dark) fillCell(ctx, g, row, col, '#000000');
         continue;
       }
       const flipped = seen[i] !== framed[i];
       let color: string | null = null;
-      if (flipped) color = dark ? DAMAGE : WHITE;
+      if (flipped) color = dark ? INK : WHITE;
       else if (inside && style.xray && !cells[i]) color = xrayColor(qr.modules[row * size + col].type, dark);
       else if (dark) color = INK;
       if (color && style.dim && !(inside && lit.has(row * size + col))) color = mix(color, WHITE, 0.62);
       if (color) fillCell(ctx, g, row, col, color);
-      if (cells[i] && !(flipped && dark)) {
-        // Стёртый чёрный модуль — красная рамка; закрашенный «в свой цвет» — точка: вреда нет.
+      if (cells[i]) {
+// Красная рамка — испорченная клетка, внутри она такая, какой её видит сканер. Сплошной
+        // красный на чёрном камера телефона принимает за светлый. Точка в углу — закрашено в свой цвет.
         const x = g.ox + col * g.cell;
         const y = g.oy + row * g.cell;
         if (flipped) {
-          const w = Math.max(1, g.cell * 0.11);
-          ctx.strokeStyle = DAMAGE;
+          // На белом рамка тоньше и светлее, иначе она возвращает стёртой клетке черноту.
+          const w = Math.max(1, g.cell * (dark ? 0.11 : 0.07));
+          ctx.strokeStyle = dark ? DAMAGE : mix(DAMAGE, WHITE, 0.35);
           ctx.lineWidth = w;
           ctx.strokeRect(x + w, y + w, g.cell - w * 2, g.cell - w * 2);
         } else if (inside) {
-          const d = Math.max(1.5, g.cell * 0.18);
+          const d = Math.max(1.5, g.cell * 0.2);
           ctx.fillStyle = dark ? '#E9A9A9' : '#D98C8C';
-          ctx.fillRect(x + (g.cell - d) / 2, y + (g.cell - d) / 2, d, d);
+          ctx.fillRect(x + g.cell * 0.1, y + g.cell * 0.1, d, d);
         }
       }
     }
   }
 
-  if (!style.camera) {
+  if (!style.unmarked) {
     if (style.secondary?.length) strokeGroup(ctx, g, size, style.secondary, INK, 1);
     if (style.highlight?.length) strokeGroup(ctx, g, size, style.highlight, INK, Math.max(2, g.cell * 0.16));
   }

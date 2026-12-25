@@ -1,5 +1,7 @@
 # QR Code X-Ray
 
+**Open the site: https://kolya-t.github.io/QR-Code-X-Ray/**
+
 An interactive look inside a QR code, in English and Russian. Type your own text, erase parts of the code and see at once whether a real scanner still reads it. An overview and a workbench come first, followed by eight short sections that go from the barcode to games stored inside a QR code.
 
 Built with Vite, React, TypeScript and Tailwind CSS. The QR encoder is written from scratch, and the scanner is [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) compiled to WebAssembly.
@@ -34,8 +36,9 @@ npm run build    # type check and build into dist/
 ## Design decisions
 
 - **English and Russian.** Both versions of a phrase sit side by side in the code: `t('по-русски', 'in English')`. The page opens in English, and the choice is kept in `sessionStorage`.
-- **Plain words first.** By default the page says cell, byte, spare bytes, format note. Every section has its own “Engineering details” checkbox (`src/lib/detail.tsx`) that switches that section to the terms of the standard. Reasons for a failed scan are stored as a `plain` / `full` pair.
+- **Plain words first, engineering details always visible.** The main text says cell, byte, spare bytes, format note. Terms of the standard, formulas and hex values sit next to it in their own style: a framed note or a monospaced line (`src/components/Engineering.tsx`). They only add what the main text does not say, so they can be skipped. Reasons for a failed scan are stored as a `plain` / `deep` pair.
 - **The verdict in the style section** is based on a blurred picture with noise and uneven light, not on the clean drawing. Light cells on a dark background are read as a negative, and the page warns that not every scanner can do this.
+- **Damage marks on the workbench.** A red frame means a damaged cell, and the inside of the cell looks the way the scanner sees it, so a phone pointed at the screen agrees with the verdict in most cases. A solid red cell on black was read as light.
 - **Games inside a code.** The page scans the drawn matrix and runs the resulting string in a sandboxed `iframe`. A phone will not run such a program.
 - **The `remainder` type.** The 7 remainder modules of versions 2–6 belong neither to the data nor to the error correction, so they have a type of their own.
 - **Correction limit.** The counter shows ⌊EC/2⌋ per block, which is what a real decoder fixes. For versions 1-L, 1-M and 2-L the standard plans for one codeword less and leaves the rest as protection against false decoding.

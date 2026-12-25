@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { DetailToggle, useDetail } from '../../lib/detail';
+import { EngNote } from '../Engineering';
 
 interface Props {
   id: string;
@@ -9,27 +9,23 @@ interface Props {
   children: ReactNode;
   /** Вводный текст раздела: две-три фразы. */
   lead: ReactNode;
-  /** Абзац для тех, кто включил в разделе инженерные подробности. */
+  /** Инженерные подробности раздела: термины и формулы, которых нет во вводном тексте. */
   deep: ReactNode;
   /** Если задан, раздел идёт в две колонки: слева children, справа заголовок, текст и aside. */
   aside?: ReactNode;
 }
 
 export function Chapter({ id, number, title, note, lead, deep, aside, children }: Props) {
-  const detail = useDetail();
   const heading = (
-    <div>
       <h2 id={`${id}-title`} tabIndex={-1} className="text-[clamp(1.6rem,1.2rem+1.5vw,2.3rem)] leading-[1.1] font-semibold tracking-[-0.01em] text-balance outline-none">
         <span className="font-mono font-medium">{number}.</span> {title}
         <span className="mt-1 block text-[0.6em] leading-snug font-normal tracking-normal text-muted">{note}</span>
       </h2>
-      <DetailToggle className="mt-2" />
-    </div>
   );
   const text = (
     <div className="max-w-[68ch] text-[17px] leading-[1.55]">
       <p>{lead}</p>
-      {detail && <p className="mt-3 border-l-2 border-ink pl-3.5 text-[16px]">{deep}</p>}
+      <EngNote className="mt-4">{deep}</EngNote>
     </div>
   );
   if (aside) {

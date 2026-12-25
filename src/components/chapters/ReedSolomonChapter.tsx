@@ -2,9 +2,8 @@ import { useCallback, useRef, useState, type PointerEvent } from 'react';
 import { Canvas, useReducedMotion, type Draw } from '../../lib/Canvas';
 import { DAMAGE, DATA, EC, INK, MUTED, RULE, WHITE } from '../../lib/palette';
 import type { QrCode } from '../../qr/encoder';
-import { useDetail } from '../../lib/detail';
 import { useT } from '../../lib/lang';
-import { bytes, words } from '../../lib/words';
+import { bytes } from '../../lib/words';
 import { Button } from '../ui';
 import { Chapter } from './Chapter';
 import { SpareSum } from './SpareSum';
@@ -33,7 +32,6 @@ function wobble(x: number, kept: number[], phase: number, time: number): number 
 
 export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
   const reduced = useReducedMotion();
-  const detail = useDetail();
   const t = useT();
   const [erased, setErased] = useState<ReadonlySet<number>>(new Set([2, 5]));
   const [hover, setHover] = useState<number | null>(null);
@@ -228,7 +226,7 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
               {solved ? (erased.size ? t('Парабола восстановлена', 'Parabola recovered') : t('Все точки на месте', 'All points in place')) : t('Парабола потеряна', 'Parabola lost')}
             </span>
             <span className="font-mono text-[14px]">
-              {t(`уцелело ${kept.length} из 7, нужно ${NEED}`, `${kept.length} of 7 left, ${NEED} needed`)}{solved ? (detail ? ', y = −½x² + 4½x − 2' : '') : t(', подходит бесконечно много кривых', ', infinitely many curves fit')}
+              {t(`уцелело ${kept.length} из 7, нужно ${NEED}`, `${kept.length} of 7 left, ${NEED} needed`)}{solved ? ', y = −½x² + 4½x − 2' : t(', подходит бесконечно много кривых', ', infinitely many curves fit')}
             </span>
           </p>
           <Canvas
@@ -274,20 +272,12 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
 
         <div className="text-[16px] leading-relaxed">
           <h3 className="text-[20px] leading-tight font-semibold">{t('В твоём коде сейчас', 'In your code right now')}</h3>
-          {detail ? (
-            <dl className="mt-2 border-t border-rule font-mono text-[15px] [&>div]:flex [&>div]:justify-between [&>div]:border-b [&>div]:border-rule [&>div]:py-1.5 [&_dt]:text-muted">
-              <div><dt>{t('блок', 'block')}{parts > 1 ? t(` 1 из ${parts}`, ` 1 of ${parts}`) : ''}</dt><dd>{b.data.length} + {bytes(b.ec.length, t)}</dd></div>
-              <div><dt>{t('полином степени', 'polynomial degree')}</dt><dd>{b.data.length - 1}</dd></div>
-              <div><dt>{t('чинит', 'fixes')}</dt><dd>{words(b.correctable, t)}</dd></div>
-            </dl>
-          ) : (
-            <p className="mt-2">
-              {t(
-                `${bytes(dataBytes, t)} под текст и ${bytes(spareBytes, t)} запаса. Можно испортить ${bytes(limit, t)}${parts > 1 ? `, по ${b.correctable} в каждой из ${parts} частей` : ''}.`,
-                `${bytes(dataBytes, t)} for the text and ${bytes(spareBytes, t)} to spare. Up to ${bytes(limit, t)} can be damaged${parts > 1 ? `, ${b.correctable} in each of ${parts} parts` : ''}.`,
-              )}
-            </p>
-          )}
+          <p className="mt-2">
+            {t(
+              `${bytes(dataBytes, t)} под текст и ${bytes(spareBytes, t)} запаса. Можно испортить ${bytes(limit, t)}${parts > 1 ? `, по ${b.correctable} в каждой из ${parts} частей` : ''}.`,
+              `${bytes(dataBytes, t)} for the text and ${bytes(spareBytes, t)} to spare. Up to ${bytes(limit, t)} can be damaged${parts > 1 ? `, ${b.correctable} in each of ${parts} parts` : ''}.`,
+            )}
+          </p>
           <p className="mt-3">
             {t(
               'Почему только половину запаса? На графике видно, какие точки стёрты. Сканер этого не знает: испорченный байт выглядит как обычный. Половина запаса уходит на то, чтобы найти ошибки, вторая — чтобы их исправить.',

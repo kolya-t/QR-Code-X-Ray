@@ -193,10 +193,10 @@ export interface Diagnosis {
   causes: Cause[];
 }
 
-/** Одна причина обычными словами и терминами стандарта, каждая по-русски и по-английски. */
+/** Причина обычными словами и то, что к ней добавит инженер. */
 export interface Cause {
   plain: Text;
-  full: Text;
+  deep: Text;
 }
 
 const FINDER_NAMES: Text[] = [
@@ -260,8 +260,8 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
   }
 
   const causes: Cause[] = [];
-  /** Порядок: обычными словами (ru, en), затем терминами стандарта (ru, en). */
-  const add = (ru: string, en: string, fullRu: string, fullEn: string) => causes.push({ plain: { ru, en }, full: { ru: fullRu, en: fullEn } });
+  /** Порядок: обычными словами (ru, en), затем подробность (ru, en). */
+  const add = (ru: string, en: string, deepRu: string, deepEn: string) => causes.push({ plain: { ru, en }, deep: { ru: deepRu, en: deepEn } });
 
   // Тихая зона: насколько залито кольцо шириной 4 модуля.
   let quietDark = 0;
@@ -276,8 +276,8 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
     add(
       'Вокруг кода нет белой рамки: «глаза» слились с фоном, и камера их не находит.',
       'There is no white margin around the code: the corner eyes blend into the background, and the camera cannot find them.',
-      'Нет тихой зоны: рамки глаз слились с фоном, и пропорция 1:1:3:1:1 нигде не находится.',
-      'No quiet zone: the finder frames merge with the background, so the 1:1:3:1:1 ratio is nowhere to be found.',
+      'Нет тихой зоны: пропорция 1:1:3:1:1 нигде не находится.',
+      'No quiet zone: the 1:1:3:1:1 ratio is nowhere to be found.',
     );
   }
 
@@ -293,12 +293,8 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
       one
         ? `The ${en} corner eye is ruined: without it the camera cannot tell where the code is or which way it is turned.`
         : `Corner eyes are ruined (${en}): the camera cannot tell where the code is or which way it is turned.`,
-      one
-        ? `Сломан ${ru} поисковый квадрат: камера не находит третью опорную точку и не может восстановить геометрию.`
-        : `Сломаны поисковые квадраты (${ru}): у камеры нет опорных точек.`,
-      one
-        ? `The ${en} finder pattern is broken: the camera is missing its third reference point and cannot recover the geometry.`
-        : `Finder patterns are broken (${en}): the camera has no reference points.`,
+      `Целых поисковых узоров ${3 - broken.length} из 3: декодеру не к чему привязать сетку.`,
+      `Finder patterns intact: ${3 - broken.length} of 3. The decoder has nothing to fit the grid to.`,
     );
   }
 
@@ -311,8 +307,8 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
     add(
       'Стёрты обе копии служебной записи: сканер не знает, какая маска наложена на код.',
       'Both copies of the format note are gone: the scanner does not know which mask was applied.',
-      `Уничтожены обе копии строки формата (${distances.join(' и ')} неверных бит из 15, BCH чинит 3): неизвестны ни маска, ни уровень коррекции.`,
-      `Both copies of the format string are destroyed (${distances.join(' and ')} wrong bits out of 15, BCH fixes 3): neither the mask nor the correction level is known.`,
+      `Строка формата: в копиях неверны ${distances.join(' и ')} бит из 15, а BCH исправляет до 3.`,
+      `Format string: ${distances.join(' and ')} bits out of 15 are wrong in the two copies, and BCH fixes up to 3.`,
     );
   } else if (distances.some((d) => d > 3)) {
     const other = copies.find((_, i) => distances[i] > 3)!;
@@ -323,8 +319,8 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
       add(
         'Служебная запись исказилась и указывает на другую маску.',
         'The format note got garbled and now points to a different mask.',
-        'Одна копия формата превратилась в другую допустимую строку: декодер берёт неверную маску.',
-        'One copy of the format string turned into another valid string: the decoder picks the wrong mask.',
+        'Искажённая копия совпала с другой допустимой строкой BCH.',
+        'The garbled copy matches another valid BCH string.',
       );
     }
   }
@@ -337,16 +333,14 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
     const part = `${worst.i + 1}`;
     const total = qr.blocks.length;
     const lost = `испорчено ${bad} ${plural(bad, 'байт', 'байта', 'байт')}, а запаса хватает на ${limit}`;
-    const lostWords = `испорчено ${bad} ${plural(bad, 'слово', 'слова', 'слов')}, починить можно ${limit}`;
+    const spare = qr.blocks[worst.i].ec.length;
     add(
       single ? `Потеряно слишком много: ${lost}.` : `Потеряно слишком много: в части ${part} из ${total} ${lost}. Соседние части помочь не могут.`,
       single
         ? `Too much is lost: ${bad} bytes are damaged, and the spare bytes cover ${limit}.`
         : `Too much is lost: ${bad} bytes are damaged in part ${part} of ${total}, and its spare bytes cover ${limit}. The other parts cannot help.`,
-      single ? `Превышен запас Рида — Соломона: ${lostWords}.` : `Переполнен блок ${part} из ${total}: ${lostWords}. Запас соседних блоков ему не поможет.`,
-      single
-        ? `Beyond Reed–Solomon capacity: ${bad} codewords are damaged, ${limit} can be fixed.`
-        : `Block ${part} of ${total} is over its limit: ${bad} codewords are damaged, ${limit} can be fixed. Spare capacity in other blocks does not help.`,
+      `Предел Рида — Соломона${single ? '' : ' для блока'}: ⌊${spare} / 2⌋ = ${limit} кодовых слов.`,
+      `Reed–Solomon limit${single ? '' : ' per block'}: ⌊${spare} / 2⌋ = ${limit} codewords.`,
     );
   }
 
@@ -363,8 +357,8 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
     add(
       'Задет малый квадрат внизу справа: по нему сканер выравнивает сетку, и теперь она съезжает.',
       'The small square at the bottom right is damaged: the scanner aligns the grid by it, and now the grid slips.',
-      `Повреждён выравнивающий узел (${alignment} ${plural(alignment, 'модуль', 'модуля', 'модулей')} из 25): декодер принимает за него соседний узор, и сетка перекашивается.`,
-      `The alignment pattern is damaged (${alignment} of 25 modules): the decoder mistakes a nearby pattern for it, and the grid skews.`,
+      `Выравнивающий узор: неверны ${alignment} ${plural(alignment, 'модуль', 'модуля', 'модулей')} из 25.`,
+      `Alignment pattern: ${alignment} of 25 modules are wrong.`,
     );
   }
   const worn = [0, 1, 2].filter((id) => edges[id] > 0 && !broken.includes(id));
@@ -372,8 +366,8 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
     add(
       `Задет край «глаза» (${names(worn, 'ru')}): камера определяет его место неточно.`,
       `The edge of a corner eye is damaged (${names(worn, 'en')}): the camera misjudges its position.`,
-      `Задета рамка или белый разделитель «глаза» (${names(worn, 'ru')}): пропорция 1:1:3:1:1 местами сбита, и декодер теряет опорную точку.`,
-      `The frame or the separator of a finder pattern is damaged (${names(worn, 'en')}): the 1:1:3:1:1 ratio is off in places, and the decoder loses a reference point.`,
+      'Пропорция 1:1:3:1:1 в поисковом узоре местами сбита.',
+      'The 1:1:3:1:1 ratio in the finder pattern is off in places.',
     );
   }
 

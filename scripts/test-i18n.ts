@@ -7,7 +7,7 @@ import { bytes, cells, words } from '../src/lib/words';
 
 let checks = 0;
 const errors = new Set<string>();
-function check(text: string, lang: 'ru' | 'en', where: string) {
+function check(text: string, lang: 'ru' | 'en' | 'any', where: string) {
   checks++;
   if (!text || /undefined|NaN|\[object/.test(text)) errors.add(`${where}: пустой или сломанный текст «${text}»`);
   if (lang === 'en' && /[а-яё]/i.test(text)) errors.add(`${where}: кириллица в английском «${text}»`);
@@ -19,13 +19,13 @@ for (const text of texts) {
   for (const level of EC_LEVELS) {
     const qr = encodeQr(text, level);
     for (const lang of ['ru', 'en'] as const) {
-      for (const detail of [false, true]) {
-        qr.modules.forEach((m, i) => {
-          const d = describeModule(qr, i, detail, TRANSLATE[lang]);
-          check(d.title, lang, `${text}/${level}/${m.type}/заголовок`);
-          check(d.text, lang, `${text}/${level}/${m.type}/текст`);
-        });
-      }
+      qr.modules.forEach((m, i) => {
+        const d = describeModule(qr, i, TRANSLATE[lang]);
+        check(d.title, lang, `${text}/${level}/${m.type}/заголовок`);
+        check(d.text, lang, `${text}/${level}/${m.type}/текст`);
+        check(`${d.term}. ${d.deep}`, lang, `${text}/${level}/${m.type}/для инженера`);
+        check(d.term, lang === 'en' ? 'en' : 'any', `${text}/${level}/${m.type}/термин`);
+      });
       for (const n of [0, 1, 2, 5, 11, 21, 44]) {
         for (const f of [bytes, cells, words]) check(f(n, TRANSLATE[lang]), lang, f.name);
       }
@@ -46,7 +46,7 @@ for (const text of texts) {
       for (const cause of diagnose(qr, layer).causes) {
         for (const lang of ['ru', 'en'] as const) {
           check(cause.plain[lang], lang, 'причина');
-          check(cause.full[lang], lang, 'причина, подробно');
+          check(cause.deep[lang], lang, 'причина для инженера');
         }
       }
     }

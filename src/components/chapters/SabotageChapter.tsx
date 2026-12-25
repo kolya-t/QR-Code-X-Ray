@@ -11,10 +11,10 @@ import { EC_LEVELS, encodeQr, pickVersion, utf8, type EcLevel, type QrCode } fro
 import { useScanner } from '../../lib/scanner';
 import { scanGrid } from '../../qr/scan';
 import { ScanStatus } from '../ScanStatus';
-import { useDetail } from '../../lib/detail';
 import { pick, useT, type Text, type Translate } from '../../lib/lang';
 import { bytes } from '../../lib/words';
 import { Button, Segmented } from '../ui';
+import { EngLine } from '../Engineering';
 import { Chapter } from './Chapter';
 
 type AttackId = 'logo' | 'eye' | 'format1' | 'format2' | 'quiet';
@@ -28,39 +28,48 @@ interface Attack {
 interface Scenario {
   title: Text;
   attacks: Attack[];
-  text: (qr: QrCode, detail: boolean, t: Translate) => string;
+  text: (qr: QrCode, t: Translate) => string;
+  /** То, чего нет в основном тексте: термины и цифры для инженера. */
+  deep: (qr: QrCode, t: Translate) => string;
 }
 
 const SCENARIOS: Scenario[] = [
   {
     title: { ru: 'Логотип вместо центра', en: 'A logo in place of the center' },
     attacks: [{ id: 'logo', label: { ru: 'Вырезать 25% в центре (как логотип)', en: 'Cut 25% out of the center (like a logo)' }, apply: (qr) => cutCenter(qr).damage }],
-    text: (qr, detail, t) => {
+    text: (qr, t) => {
       const { width, height, bad } = cutCenter(qr);
       const all = qr.codewords.length;
       const share = Math.round((bad / all) * 100);
-      const area = Math.round((width * height * 100) / qr.size ** 2);
       const limit = qr.blocks.reduce((a, b) => a + b.correctable, 0);
       const fits = bad <= limit;
-      if (detail) {
-        return t(
-          `Вырез ${width}×${height} портит ${bad} из ${all} кодовых слов (${share}%), хотя занимает лишь ${area}% площади. Запас считают именно в словах: одного неверного бита хватает, чтобы испортить всё слово.`,
-          `The ${width}×${height} cut-out damages ${bad} of ${all} codewords (${share}%), though it covers only ${area}% of the area. Capacity is counted in codewords: a single wrong bit spoils the whole codeword.`,
-        );
-      }
       return t(
         `Вырез ${width}×${height} клеток испортил ${bytes(bad, t)} из ${all}, это ${share}%. Запаса уровня ${qr.level} хватает на ${limit}, поэтому код ${fits ? 'читается. Так внутрь кодов и ставят логотипы.' : 'не читается. Для логотипа нужен уровень повыше.'}`,
         `The ${width}×${height} cut-out damaged ${bad} of ${all} bytes, or ${share}%. Level ${qr.level} covers ${limit}, so the code ${fits ? 'still scans. This is how logos get inside codes.' : 'no longer scans. A logo needs a higher level.'}`,
+      );
+    },
+    deep: (qr, t) => {
+      const { width, height, bad } = cutCenter(qr);
+      const area = Math.round((width * height * 100) / qr.size ** 2);
+      const share = Math.round((bad / qr.codewords.length) * 100);
+      return t(
+        `Вырез занимает ${area}% площади, а кодовых слов портит ${share}%: чтобы потерять слово, хватает одного неверного бита.`,
+        `The cut-out covers ${area}% of the area but damages ${share}% of the codewords: one wrong bit is enough to lose a codeword.`,
       );
     },
   },
   {
     title: { ru: '«Глаз»', en: 'A corner eye' },
     attacks: [{ id: 'eye', label: { ru: 'Закрасить один из трёх «глаз»', en: 'Paint over one of the three eyes' }, apply: (qr) => paintFinder(qr.size, 0) }],
-    text: (_, __, t) =>
+    text: (_, t) =>
       t(
         'Ни один байт не тронут, но прочитать их нельзя: без третьего «глаза» камера не понимает, где код и как он повёрнут. Запасные байты защищают текст, а не ориентиры.',
         'Not a single byte is touched, yet none can be read: without the third eye the camera cannot tell where the code is or which way it is turned. Spare bytes protect the text, not the landmarks.',
+      ),
+    deep: (_, t) =>
+      t(
+        'По трём поисковым узорам декодер строит систему координат. Коррекция ошибок начинается только после этого.',
+        'The decoder builds its coordinate system from the three finder patterns. Error correction starts only after that.',
       ),
   },
   {
@@ -69,37 +78,36 @@ const SCENARIOS: Scenario[] = [
       { id: 'format1', label: { ru: 'Испортить 1 полосу формата', en: 'Ruin 1 format strip' }, apply: (qr) => wipeFormat(qr.size, [0]) },
       { id: 'format2', label: { ru: 'Сломать обе полосы', en: 'Break both strips' }, apply: (qr) => wipeFormat(qr.size, [0, 1]) },
     ],
-    text: (_, detail, t) =>
-      detail
-        ? t(
-            'Номер маски и уровень коррекции записаны в двух местах, и каждая копия исправляет до 3 своих ошибок кодом BCH. Одной копии хватает. Без обеих сканер не знает, какую маску снимать.',
-            'The mask number and the correction level are stored in two places, and each copy fixes up to 3 of its own errors with a BCH code. One copy is enough. Without both, the scanner does not know which mask to remove.',
-          )
-        : t(
-            'В ней указано, какая маска наложена на код. Запись хранится в двух местах, поэтому одной копии хватает. Без обеих сканер не знает, какие клетки перевернуть обратно.',
-            'It says which mask was applied to the code. It is stored in two places, so one copy is enough. Without both, the scanner does not know which cells to flip back.',
-          ),
+    text: (_, t) =>
+      t(
+        'В ней указано, какая маска наложена на код. Запись хранится в двух местах, поэтому одной копии хватает. Без обеих сканер не знает, какие клетки перевернуть обратно.',
+        'It says which mask was applied to the code. It is stored in two places, so one copy is enough. Without both, the scanner does not know which cells to flip back.',
+      ),
+    deep: (_, t) =>
+      t(
+        'Каждая копия — 15 бит: уровень коррекции, номер маски и проверочные биты BCH(15, 5), которые исправляют до 3 ошибок.',
+        'Each copy is 15 bits: the correction level, the mask number and BCH(15, 5) check bits that fix up to 3 errors.',
+      ),
   },
   {
     title: { ru: 'Белая рамка («тихая зона»)', en: 'The white margin (“quiet zone”)' },
     attacks: [{ id: 'quiet', label: { ru: 'Убрать белую «тихую зону»', en: 'Remove the white quiet zone' }, apply: (qr) => fillQuietZone(qr.size) }],
-    text: (_, detail, t) =>
-      detail
-        ? t(
-            'Внутри кода не изменён ни один модуль. Но рамка «глаза» слилась с тёмным фоном, и последовательность 1:1:3:1:1 больше не находится. Поэтому вокруг кода оставляют 4 белых модуля.',
-            'Not one module inside the code has changed. But the frames of the finder patterns merged with the dark background, and the 1:1:3:1:1 sequence can no longer be found. That is why 4 white modules are left around the code.',
-          )
-        : t(
-            'Внутри кода не тронута ни одна клетка. Но «глаза» слились с тёмным фоном, и камера не видит их границ. Поэтому вокруг кода всегда оставляют белое поле шириной в 4 клетки.',
-            'Not one cell inside the code is touched. But the eyes merged with the dark background, and the camera cannot see where they end. That is why a white margin 4 cells wide is always left around the code.',
-          ),
+    text: (_, t) =>
+      t(
+        'Внутри кода не тронута ни одна клетка. Но «глаза» слились с тёмным фоном, и камера не видит их границ. Поэтому вокруг кода всегда оставляют белое поле шириной в 4 клетки.',
+        'Not one cell inside the code is touched. But the eyes merged with the dark background, and the camera cannot see where they end. That is why a white margin 4 cells wide is always left around the code.',
+      ),
+    deep: (_, t) =>
+      t(
+        'Пропорция 1:1:3:1:1 находится, только если снаружи «глаза» есть белый край. Стандарт требует поля в 4 модуля.',
+        'The 1:1:3:1:1 ratio can only be found when there is white outside the eye. The standard requires a margin of 4 modules.',
+      ),
   },
 ];
 
 const ATTACKS = SCENARIOS.flatMap((s) => s.attacks);
 
 export function SabotageChapter({ text }: { text: string }) {
-  const detail = useDetail();
   const t = useT();
   const size = utf8(text).length;
   const best = [...EC_LEVELS].reverse().find((l) => pickVersion(size, l) !== null)!;
@@ -139,7 +147,7 @@ export function SabotageChapter({ text }: { text: string }) {
     (ctx, w, h, dpr) => {
       ctx.fillStyle = WHITE;
       ctx.fillRect(0, 0, w, h);
-      drawSymbol(ctx, geometry(w, h, qr.size, dpr), qr, { xray: false, camera: current === 'quiet', damage: layer });
+      drawSymbol(ctx, geometry(w, h, qr.size, dpr), qr, { xray: false, unmarked: current === 'quiet', damage: layer });
     },
     [qr, layer, current],
   );
@@ -179,7 +187,8 @@ export function SabotageChapter({ text }: { text: string }) {
                     );
                   })}
                 </div>
-                <p className="mt-2.5 max-w-[62ch] text-[16px] leading-relaxed">{s.text(qr, detail, t)}</p>
+                <p className="mt-2.5 max-w-[62ch] text-[16px] leading-relaxed">{s.text(qr, t)}</p>
+                <EngLine className="mt-2 max-w-[62ch]">{s.deep(qr, t)}</EngLine>
               </li>
             );
           })}

@@ -10,7 +10,6 @@ import { StyleChapter } from './components/chapters/StyleChapter';
 import { HeroQrWorkbench } from './components/HeroQrWorkbench';
 import { Overview } from './components/Overview';
 import { SectionNav } from './components/SectionNav';
-import { DetailScope } from './lib/detail';
 import { LangContext, TRANSLATE, type Lang } from './lib/lang';
 import { useSessionState } from './lib/session';
 import { EC_LEVELS, encodeQr, QrCapacityError, type EcLevel, type QrCode } from './qr/encoder';
@@ -67,17 +66,15 @@ export function App() {
 
         <main>
           <Overview />
-          <DetailScope id="stand">
-            <HeroQrWorkbench qr={qr} draft={draft} level={level} error={error} onText={setDraft} onLevel={setLevel} />
-          </DetailScope>
-          <DetailScope id="barcode"><BarcodeChapter /></DetailScope>
-          <DetailScope id="letters"><LettersChapter qr={qr} /></DetailScope>
-          <DetailScope id="snake"><SnakeChapter qr={qr} /></DetailScope>
-          <DetailScope id="masks"><MasksChapter qr={qr} onText={setDraft} /></DetailScope>
-          <DetailScope id="reed-solomon"><ReedSolomonChapter qr={qr} /></DetailScope>
-          <DetailScope id="sabotage"><SabotageChapter text={qr.text} /></DetailScope>
-          <DetailScope id="style"><StyleChapter text={qr.text} /></DetailScope>
-          <DetailScope id="limits"><LimitsChapter /></DetailScope>
+          <HeroQrWorkbench qr={qr} draft={draft} level={level} error={error} onText={setDraft} onLevel={setLevel} />
+          <BarcodeChapter />
+          <LettersChapter qr={qr} />
+          <SnakeChapter qr={qr} />
+          <MasksChapter qr={qr} onText={setDraft} />
+          <ReedSolomonChapter qr={qr} />
+          <SabotageChapter text={qr.text} />
+          <StyleChapter text={qr.text} />
+          <LimitsChapter />
         </main>
 
         <footer className="mt-20 border-t border-ink pt-4 text-[14px] leading-snug text-muted">

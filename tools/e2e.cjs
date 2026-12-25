@@ -23,12 +23,10 @@ const status = p => p.locator('[role=status]').first().innerText().then(t=>t.rep
    for(const l of ['L','M','Q','H']){
     await p.getByRole('radio',{name:new RegExp('^'+l)}).first().click(); await p.waitForTimeout(120);
     const x=await read(p); const vis=(await status(p)).includes('ЧИТАЕТСЯ — «'+t+'»');
-    await p.getByRole('button',{name:/Режим для камеры/}).click(); await p.waitForTimeout(80); const c=await read(p);
-    await p.getByRole('button',{name:/Режим для камеры/}).click();
-    if(!(x===t&&c===t&&vis)) ok(`dpr${dpr} ${t} ${l}`,false,JSON.stringify([x,c,vis]));
+    if(!(x===t&&vis)) ok(`dpr${dpr} ${t} ${l}`,false,JSON.stringify([x,vis]));
    }
   }
-  ok(`dpr${dpr}: 12 кодов читаются с холста в рентгене и в Ч/Б`,true);
+  ok(`dpr${dpr}: 12 кодов читаются с холста в рентгене`,true);
   // ломка
   await p.getByRole('button',{name:'HELLO QR',exact:true}).click();
   await p.getByRole('radio',{name:/Сломай/}).click(); const drag=async(x0,y0,x1,y1)=>{const cv=p.locator('canvas').first();await cv.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));const bx=await cv.boundingBox();await p.mouse.move(bx.x+bx.width*x0,bx.y+bx.height*y0);await p.mouse.down();await p.mouse.move(bx.x+bx.width*x1,bx.y+bx.height*y1,{steps:12});await p.mouse.up();await p.waitForTimeout(100)};
@@ -53,8 +51,8 @@ const status = p => p.locator('[role=status]').first().innerText().then(t=>t.rep
   await p.getByRole('button',{name:/Байт 1, число 1:/}).click(); ok(`dpr${dpr} H → I`,(await p.locator('#letters').innerText()).includes('64 + 8 + 1 = 73'));
   // запас: одна потеря находится, вторая нет
   const sp=p.locator('#reed-solomon [role=status]').first(); const s1=await sp.innerText(); await p.getByRole('button',{name:/^Число 7/}).click(); ok(`dpr${dpr} сумма`,s1.includes('= 3')&&(await sp.innerText()).includes('не узнать'));
-  // инженерный режим
-  const dt=id=>p.locator('#'+id).getByLabel('Инженерные подробности'); await dt('stand').check(); ok(`dpr${dpr} подробности только на стенде`,(await status(p)).includes('кодовых слов')&&!(await dt('masks').isChecked())); await dt('stand').uncheck();
+  // инженерные подробности видны без единого щелчка, флажков для них нет
+  const eng=await p.evaluate(()=>[...document.querySelectorAll('main > section')].filter(s=>s.id&&![...s.querySelectorAll('aside')].some(a=>a.innerText.startsWith('Инженерные подробности')&&a.offsetHeight>0)).map(s=>s.id)); ok(`dpr${dpr} подробности видны в каждом разделе`,eng.filter(id=>id!=='overview').length===0&&(await p.getByRole('checkbox').count())===1,eng.join());
   // раздел 05: клики по холсту
   await p.getByRole('button',{name:'Вернуть все'}).click(); const rs=p.locator('#reed-solomon canvas'); await rs.scrollIntoViewIfNeeded(); const r=await rs.boundingBox(); const got=[];
   for(const x of [1,3,4,6,7]){ await p.mouse.click(r.x+34+(x-.5)/7*(r.width-46), r.y+r.height/2); got.push((await p.locator('#reed-solomon [role=status]').last().innerText()).split('\n')[0]); }
@@ -68,7 +66,7 @@ const status = p => p.locator('[role=status]').first().innerText().then(t=>t.rep
   // английский: ни одной русской буквы, выбор переживает перезагрузку
   await p.getByRole('button',{name:'English'}).click(); await p.waitForTimeout(200);
   const cyr=()=>p.evaluate(()=>{const out=[];const re=/[а-яё]/i;const seen=(s,w)=>{if(s&&re.test(s))out.push(w+': '+s.trim().slice(0,60))};const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode())if(!['SCRIPT','STYLE'].includes(w.currentNode.parentElement.tagName))seen(w.currentNode.data,'text');for(const e of document.querySelectorAll('*'))for(const a of ['aria-label','title','placeholder','alt','aria-description'])if(e.getAttribute(a)!=='Русский')seen(e.getAttribute(a),a);seen(document.title,'title');return out});
-  let left=[]; for(const on of [false,true]){ for(const c of await p.getByLabel('Engineering details').all()) await c.setChecked(on); for(const m of [/Break it/,/X-ray/,/Build it/]){ await p.locator('#stand').getByRole('radio',{name:m}).click(); await p.waitForTimeout(150); left.push(...await cyr()); } }
+  let left=[]; for(const m of [/Break it/,/X-ray/,/Build it/]){ await p.locator('#stand').getByRole('radio',{name:m}).click(); await p.waitForTimeout(150); left.push(...await cyr()); }
   ok(`dpr${dpr} английский без русских букв`,left.length===0&&(await p.evaluate(()=>document.documentElement.lang))==='en',[...new Set(left)].slice(0,8).join(' | '));
   ok(`dpr${dpr} без ошибок JS`,errs.length===0,errs.join());
   await ctx.close();

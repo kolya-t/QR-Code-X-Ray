@@ -2,10 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { BuildClock, buildTimeline, drawBuild } from '../lib/buildTimeline';
 import { Canvas, useReducedMotion, type Draw } from '../lib/Canvas';
 import { codewordModules, describeModule, moduleAt, moduleOfDataBit } from '../lib/describe';
-import { DetailToggle, useDetail } from '../lib/detail';
 import { pick, useT, type Text } from '../lib/lang';
 import { drawSymbol, geometry } from '../lib/drawQr';
-import { DAMAGE, INK, WHITE } from '../lib/palette';
+import { DAMAGE, WHITE } from '../lib/palette';
 import { useScan } from '../lib/useScan';
 import {
   applyDamage, diagnose, emptyDamage, frameMatrix, isClean, paintDisc, resampleDamage, sideOf, stampLogo,
@@ -20,7 +19,7 @@ import { CodewordMap } from './hero/CodewordMap';
 import { LayerLegend } from './hero/LayerLegend';
 import { InspectorPanel } from './hero/InspectorPanel';
 import { ScanStatus } from './ScanStatus';
-import { bytes, words } from '../lib/words';
+import { bytes } from '../lib/words';
 import { Button, Segmented } from './ui';
 
 type Mode = 'inspect' | 'build' | 'break';
@@ -54,10 +53,8 @@ const firstLetter = (qr: QrCode) => moduleOfDataBit(qr, 12);
 
 export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Props) {
   const reduced = useReducedMotion();
-  const detail = useDetail();
   const t = useT();
   const [mode, setMode] = useState<Mode>('break');
-  const [camera, setCamera] = useState(false);
   const [xray, setXray] = useState<Record<Mode, boolean>>({ inspect: true, build: true, break: false });
 
   /* --- инспектор --- */
@@ -65,7 +62,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
   const [hovering, setHovering] = useState(false);
   const [mapHover, setMapHover] = useState<number | null>(null);
   const index = picked !== null && picked < qr.modules.length ? picked : firstLetter(qr);
-  const described = useMemo(() => describeModule(qr, index, detail, t), [qr, index, detail, t]);
+  const described = useMemo(() => describeModule(qr, index, t), [qr, index, t]);
   useEffect(() => setPicked(null), [qr.size, qr.text]);
 
   /* --- повреждения --- */
@@ -101,7 +98,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
 
   /* --- сканер --- */
   const side = sideOf(qr.size);
-  const showingBuild = mode === 'build' && !camera;
+  const showingBuild = mode === 'build';
   const seen = useMemo(
     () => (showingBuild ? frameMatrix(qr.matrix, qr.size) : applyDamage(frameMatrix(qr.matrix, qr.size), damage)),
     [showingBuild, qr, damage],
@@ -115,11 +112,10 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
       ctx.fillStyle = WHITE;
       ctx.fillRect(0, 0, w, h);
       const g = geometry(w, h, qr.size, dpr);
-      const inspecting = mode === 'inspect' && !camera;
-      const fromMap = mapHover !== null && !camera ? codewordModules(qr, mapHover) : null;
+      const inspecting = mode === 'inspect';
+      const fromMap = mapHover !== null ? codewordModules(qr, mapHover) : null;
       drawSymbol(ctx, g, qr, {
         xray: xray[mode],
-        camera,
         damage,
         highlight: fromMap ?? (inspecting ? described.group : undefined),
         secondary: inspecting && !fromMap ? described.related : undefined,
@@ -132,11 +128,11 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
         ctx.strokeStyle = WHITE;
         ctx.stroke();
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = camera ? INK : DAMAGE;
+        ctx.strokeStyle = DAMAGE;
         ctx.stroke();
       }
     },
-    [qr, mode, camera, xray, damage, described, hovering, mapHover, cursor, brushSize],
+    [qr, mode, xray, damage, described, hovering, mapHover, cursor, brushSize],
   );
   const drawAssembly = useCallback<Draw>(
     (ctx, w, h, dpr, now) => {
@@ -147,7 +143,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
       ctx.fillRect(0, 0, w, h);
       const g = geometry(w, h, qr.size, dpr);
       if (clock.done) {
-        drawSymbol(ctx, g, qr, { xray: xray.build, camera: false, damage: emptyDamage(qr.size) });
+        drawSymbol(ctx, g, qr, { xray: xray.build, damage: emptyDamage(qr.size) });
       } else drawBuild(ctx, g, qr, clock.timeline, clock.t, xray.build);
     },
     [qr, clock, xray.build],
@@ -180,7 +176,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
     const p = locate(e);
     if (mode === 'inspect') {
       const i = moduleAt(qr.size, p.x, p.y);
-      if (i !== null && !camera) { setPicked(i); setHovering(true); }
+      if (i !== null) { setPicked(i); setHovering(true); }
       return;
     }
     if (mode !== 'break' || e.button !== 0) return;
@@ -192,7 +188,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
   };
   const onMove = (e: PointerEvent<HTMLCanvasElement>) => {
     const p = locate(e);
-    if (mode === 'inspect' && !camera) {
+    if (mode === 'inspect') {
       const i = moduleAt(qr.size, p.x, p.y);
       setHovering(i !== null);
       if (i !== null) setPicked(i);
@@ -204,7 +200,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
   const onUp = () => { stroke.current = null; };
   const onLeave = () => { setHovering(false); setCursor(null); };
   const onKey = (e: KeyboardEvent<HTMLCanvasElement>) => {
-    if (mode !== 'inspect' || camera) return;
+    if (mode !== 'inspect') return;
     const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (!step) return;
     e.preventDefault();
@@ -218,7 +214,6 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
     setMode(m);
     setCursor(null);
     setHovering(false);
-    if (m !== 'break') setCamera(false);
   };
 
   const seenValue = seen[((Math.floor(index / qr.size) + QUIET_ZONE) * side) + (index % qr.size) + QUIET_ZONE] as 0 | 1;
@@ -254,7 +249,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
           {error ?? (
             <span className="flex flex-wrap justify-between gap-x-3 font-mono text-[13px]">
               <span>{t(`${draftBytes} из ${byteCapacity(MAX_VERSION, level)} байт`, `${draftBytes} of ${byteCapacity(MAX_VERSION, level)} bytes`)}</span>
-              <span>{detail ? t(`версия ${qr.version}, ${qr.size}×${qr.size}`, `version ${qr.version}, ${qr.size}×${qr.size}`) : t(`${qr.size}×${qr.size} клеток`, `${qr.size}×${qr.size} cells`)}</span>
+              <span>{t(`${qr.size}×${qr.size} клеток, версия ${qr.version}`, `${qr.size}×${qr.size} cells, version ${qr.version}`)}</span>
             </span>
           )}
         </p>
@@ -286,7 +281,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
         />
         <p className="mt-1.5 text-[14px] leading-snug text-muted">{t('Сколько кода можно потерять. Чем выше уровень, тем больше запас и крупнее код.', 'How much of the code can be lost. A higher level means more spare bytes and a bigger code.')}</p>
         <h3 className="mt-5 mb-2 text-[15px] font-semibold">
-          {detail ? t('Состав кода:', 'Inside the code:') : t('Из чего состоит код:', 'What the code is made of:')} {detail ? words(qr.codewords.length, t) : bytes(qr.codewords.length, t)}
+          {t('Из чего состоит код:', 'What the code is made of:')} {bytes(qr.codewords.length, t)}
         </h3>
         <CodewordMap qr={qr} bad={showingBuild ? cleanInfo.badCodewords : info.badCodewords} onHover={setMapHover} />
       </div>
@@ -308,7 +303,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
             onKeyDown={onKey}
             onContextMenu={(e) => e.preventDefault()}
             className={`block aspect-square w-full max-w-[max(20rem,min(46rem,calc(100svh-21.5rem)))] border border-rule bg-white ${
-              mode === 'break' ? 'cursor-none touch-none' : mode === 'inspect' && !camera ? 'cursor-crosshair' : ''
+              mode === 'break' ? 'cursor-none touch-none' : mode === 'inspect' ? 'cursor-crosshair' : ''
             }`}
           />
         </div>
@@ -320,7 +315,6 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
           {mode === 'break' && clean && (
             <Button strong onClick={() => commit(stampLogo(qr.size, damage))} className="min-w-44">{t('Стереть середину', 'Erase the middle')}</Button>
           )}
-          <Button on={camera} onClick={() => setCamera(!camera)} className="whitespace-nowrap">{t('Режим для камеры телефона (Ч/Б)', 'Phone camera mode (B/W)')}</Button>
           <p className="basis-full text-center text-[14px] leading-snug text-muted">
             {t('Закрась часть кода и наведи камеру своего телефона прямо на экран', 'Paint over part of the code and point your phone camera right at the screen')}
           </p>
@@ -332,19 +326,15 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
 
       {/* Панель режима */}
       <div className="order-2 flex flex-col border border-rule bg-panel p-4 md:order-none md:col-start-1 md:row-start-2 xl:col-start-3 xl:row-start-1">
-        <div className="mb-4 grid gap-1.5 border-b border-rule pb-3">
-        <label className={`flex w-fit cursor-pointer items-center gap-2.5 text-[15px] ${camera ? 'opacity-40' : ''}`}>
+        <label className="mb-4 flex cursor-pointer items-center gap-2.5 border-b border-rule pb-3 text-[15px]">
           <input
             type="checkbox"
             className="size-4 accent-ink"
-            disabled={camera}
-            checked={xray[mode] && !camera}
+            checked={xray[mode]}
             onChange={(e) => setXray({ ...xray, [mode]: e.target.checked })}
           />
           {t('Раскрасить по назначению', 'Color by purpose')}
         </label>
-        <DetailToggle />
-        </div>
         {mode === 'inspect' && (
           <>
             <InspectorPanel qr={qr} index={index} info={described} seen={seenValue} />

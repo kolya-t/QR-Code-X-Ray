@@ -3,7 +3,6 @@ import { Canvas, type Draw } from '../../lib/Canvas';
 import { drawPlain, fillCell, geometry } from '../../lib/drawQr';
 import { DAMAGE, INK, mix, STEEL, WHITE } from '../../lib/palette';
 import { MASK_FORMULAS, maskBit, type PenaltyReport, type QrCode } from '../../qr/encoder';
-import { useDetail } from '../../lib/detail';
 import { pick, useT, type Text } from '../../lib/lang';
 import { Button } from '../ui';
 import { Chapter } from './Chapter';
@@ -109,7 +108,6 @@ const MASK_WORDS: Text[] = [
 const TRAP = '@'.repeat(24);
 
 export function MasksChapter({ qr, onText }: { qr: QrCode; onText: (t: string) => void }) {
-  const detail = useDetail();
   const [selected, setSelected] = useState(qr.mask);
   const t = useT();
   const [rule, setRule] = useState<Rule>(2);
@@ -168,10 +166,9 @@ export function MasksChapter({ qr, onText }: { qr: QrCode; onText: (t: string) =
                 <span className="text-[14px]">{t('Маска', 'Mask')} {m.mask}</span>
                 <span className="font-mono text-[20px] leading-none font-semibold">{m.penalty.total}</span>
               </span>
-              {detail
-                ? <span className="mt-1.5 font-mono text-[13px] leading-snug xl:min-h-[3lh]">{MASK_FORMULAS[m.mask]}</span>
-                : <span className="mt-1.5 text-[14px] leading-snug xl:min-h-[2lh]">{pick(t, MASK_WORDS[m.mask])}</span>}
-              <span className={`mt-1 text-[14px] ${win ? 'font-semibold' : 'opacity-70'}`}>{win ? t('Победитель', 'Winner') : t(`хуже на ${m.penalty.total - qr.masks[qr.mask].penalty.total}`, `worse by ${m.penalty.total - qr.masks[qr.mask].penalty.total}`)}</span>
+              <span className="mt-1.5 text-[14px] leading-snug xl:min-h-[2lh]">{pick(t, MASK_WORDS[m.mask])}</span>
+              <span className="mt-1 font-mono text-[13px] leading-snug opacity-70">{MASK_FORMULAS[m.mask]}</span>
+              <span className={`mt-auto pt-1 text-[14px] ${win ? 'font-semibold' : 'opacity-70'}`}>{win ? t('Победитель', 'Winner') : t(`хуже на ${m.penalty.total - qr.masks[qr.mask].penalty.total}`, `worse by ${m.penalty.total - qr.masks[qr.mask].penalty.total}`)}</span>
             </button>
           );
         })}
@@ -186,7 +183,8 @@ export function MasksChapter({ qr, onText }: { qr: QrCode; onText: (t: string) =
           </figcaption>
         </figure>
         <div className="hidden w-28 self-center text-center xl:block">
-          {detail ? <span className="font-mono text-[28px] leading-none" aria-hidden>⊕</span> : <span className="block text-[14px] leading-snug">{t('перевернуть чёрные места узора', 'flip where the pattern is black')}</span>}
+          <span className="block text-[14px] leading-snug">{t('перевернуть чёрные места узора', 'flip where the pattern is black')}</span>
+          <span className="font-mono text-[28px] leading-none" aria-hidden>⊕</span>
           <Canvas draw={drawMask} label={t(`Узор маски ${selected}`, `Pattern of mask ${selected}`)} className="my-2 block aspect-square w-full border border-rule bg-white" />
           <span className="block text-[14px]">{t('маска', 'mask')} {selected}</span>
           <span className="font-mono text-[28px] leading-none" aria-hidden>=</span>

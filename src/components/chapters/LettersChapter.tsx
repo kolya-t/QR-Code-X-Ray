@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { showChar } from '../../lib/describe';
-import { useDetail } from '../../lib/detail';
+import { hex, showChar } from '../../lib/describe';
 import { INK, WHITE } from '../../lib/palette';
 import { useT } from '../../lib/lang';
 import { en } from '../../lib/words';
 import { utf8, type QrCode } from '../../qr/encoder';
 import { Button } from '../ui';
+import { Term } from '../Engineering';
 import { Chapter } from './Chapter';
 
 const WEIGHTS = [128, 64, 32, 16, 8, 4, 2, 1];
@@ -22,7 +22,6 @@ function decode(bytes: Uint8Array): string | null {
 }
 
 export function LettersChapter({ qr }: { qr: QrCode }) {
-  const detail = useDetail();
   const t = useT();
   const chars = useMemo(() => [...qr.text], [qr.text]);
   const [index, setIndex] = useState(0);
@@ -83,7 +82,7 @@ export function LettersChapter({ qr }: { qr: QrCode }) {
                   </div>
                   <p className="mt-2 font-mono text-[16px]">
                     {taken.length > 1 ? `${taken.join(' + ')} = ` : ''}<b className="font-semibold">{byte}</b>
-                    {detail && <span className="text-muted"> = 0x{byte.toString(16).toUpperCase().padStart(2, '0')}</span>}
+                    <Term className="ml-3">{hex(byte)}</Term>
                   </p>
                 </div>
               );
