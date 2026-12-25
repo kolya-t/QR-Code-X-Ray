@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Рентген QR-кода — интерактивный разбор устройства QR по ISO/IEC 18004",
+  "description": "QR Code X-Ray: an interactive look inside a QR code, following ISO/IEC 18004",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

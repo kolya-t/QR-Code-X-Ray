@@ -1,57 +1,54 @@
-# Рентген QR-кода
+# QR Code X-Ray
 
-Интерактивный разбор QR-кода на Vite + React + TypeScript + Tailwind CSS.
+An interactive look inside a QR code, in English and Russian. Type your own text, erase parts of the code and see at once whether a real scanner still reads it. An overview and a workbench come first, followed by eight short sections that go from the barcode to games stored inside a QR code.
+
+Built with Vite, React, TypeScript and Tailwind CSS. The QR encoder is written from scratch, and the scanner is [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) compiled to WebAssembly.
 
 ```bash
 npm install
-npm run dev      # разработка
-npm test         # энкодер, тексты на двух языках, коды для телефона, сканируемость через ZXing
-npm run build    # проверка типов и сборка в dist/
+npm run dev      # development server
+npm test         # encoder, texts in both languages, phone codes, scanning with ZXing
+npm run build    # type check and build into dist/
 ```
 
-## Модули
+## Modules
 
-| Файл | Что внутри |
+| File | What is inside |
 |---|---|
-| `src/qr/gf256.ts` | поле GF(256) с полиномом `0x11D`, порождающие полиномы, байты Рида — Соломона |
-| `src/qr/encoder.ts` | энкодер ISO/IEC 18004: версии 1–6, байтовый режим, UTF-8, L/M/Q/H, 8 масок, штрафы, BCH, метаданные модулей |
-| `src/qr/damage.ts` | сетка повреждений вместе с тихой зоной, кисти, готовые атаки, диагностика причин отказа |
-| `src/qr/scan.ts` | матрица → кадр → сканер ZXing-C++ (`zxing-wasm`); одна функция для тестов и интерфейса |
-| `src/qr/ean13.ts` | штрихкод EAN-13 для сравнения: рисунок, контрольная цифра, чтение строки |
-| `src/qr/dataMatrix.ts` | код Data Matrix 14×14 для сравнения с QR |
-| `src/lib/lang.ts`, `words.ts` | два языка страницы, склонение «байт» и «клеток» |
-| `src/lib/drawStyled.ts` | оформленный код и «снимок» с размытием, шумом и неровным светом для проверки |
-| `src/lib/` | холст, отрисовка символа, описание модулей, таймлайн сборки |
-| `src/data/` | игры, которые лежат внутри QR-кодов, и тексты для камеры телефона; матрицы строит `scripts/make-game-qr.ts` |
-| `src/components/Overview.tsx` | первый экран: целый код и четыре его части |
-| `src/components/SectionNav.tsx` | липкая панель разделов и переключатель RU / EN |
-| `src/components/HeroQrWorkbench.tsx` | главный стенд: инспектор, сборка, ластик, сканер |
-| `src/components/chapters/` | разделы 01–08: штрихкод, буквы, змейка, маски, запас, слабые места, стиль, пределы |
+| `src/qr/gf256.ts` | the field GF(256) with the polynomial `0x11D`, generator polynomials, Reed–Solomon bytes |
+| `src/qr/encoder.ts` | ISO/IEC 18004 encoder: versions 1–6, byte mode, UTF-8, L/M/Q/H, 8 masks, penalties, BCH, metadata for every module |
+| `src/qr/damage.ts` | damage grid that includes the quiet zone, brushes, ready-made attacks, reasons why a code fails |
+| `src/qr/scan.ts` | matrix → frame → ZXing-C++ (`zxing-wasm`); the tests and the page share this function |
+| `src/qr/ean13.ts` | EAN-13 barcode for comparison: drawing, check digit, reading a row |
+| `src/qr/dataMatrix.ts` | 14×14 Data Matrix code for comparison with QR |
+| `src/lib/lang.ts`, `words.ts` | the two page languages and plural forms |
+| `src/lib/scanner.ts` | loads the scanner and reports when it is ready |
+| `src/lib/drawStyled.ts` | the styled code and its “photo” with blur, noise and uneven light |
+| `src/lib/` | canvas, symbol drawing, module descriptions, build timeline |
+| `src/data/` | games stored in QR codes and texts for the phone camera; `scripts/make-game-qr.ts` builds the matrices |
+| `src/components/Overview.tsx` | first screen: a whole code and its four parts |
+| `src/components/SectionNav.tsx` | sticky section bar and the RU / EN switch |
+| `src/components/HeroQrWorkbench.tsx` | the workbench: eraser, X-ray, step-by-step build, scanner |
+| `src/components/chapters/` | sections 01–08: barcode, letters, snake, masks, spare bytes, weak spots, style, limits |
 
-## Принятые решения
+## Design decisions
 
-- **Русский и английский.** Обе версии фразы стоят рядом в коде: `t('по-русски', 'in English')`. Страница открывается на английском, выбор языка хранится в `sessionStorage`.
-- **Обычные слова и термины.** По умолчанию страница говорит обычными словами: клетка, байт, запас, служебная запись. Флажок «Инженерные подробности»
-  есть в каждом разделе (`src/lib/detail.tsx`) и включает термины стандарта только в нём. Причины отказа хранятся парой `plain` / `full`.
-- **Вердикт в разделе о стиле** выносится не по чистой картинке, а по размытой, с шумом и неровным светом. Светлые клетки на тёмном фоне читаются как негатив, и страница об этом предупреждает: так умеют не все сканеры.
-- **Игры внутри кода.** Страница сама считывает нарисованную матрицу и запускает прочитанную строку в изолированном `iframe`. Телефон такую программу не запустит.
-- **Тип `remainder`.** К восьми типам модулей добавлен девятый: 7 остаточных модулей версий 2–6 не относятся ни к данным, ни к EC.
-- **Предел коррекции.** Счётчик показывает ⌊EC/2⌋ на блок — столько чинит реальный декодер. Для версий 1-L, 1-M и 2-L стандарт
-  закладывает на одно слово меньше: остаток запаса отдан защите от ложного декодирования.
-- **«25% в центре».** Считаются кодовые слова, а не площадь: запас измеряется в словах. Вырез в четверть площади ломает и уровень H: в замере прочитано 10 кодов из 120.
-- **Штраф N3** ищется внутри символа, без тихой зоны. Реализации расходятся в этом месте; на читаемость выбор маски не влияет.
-- **ECI-заголовок не пишется**, как и в большинстве генераторов: камеры определяют UTF-8 по содержимому.
-- **Сканер — ZXing-C++** в сборке WebAssembly (`zxing-wasm`). Файл `.wasm` весит около 1 МБ и загружается один раз при открытии страницы; пока его нет, вердикт не выносится.
-  Вызывается низкоуровневая синхронная функция пакета: проверка укладывается в кадр и не мигает при мазке. При обновлении пакета сначала запусти `npm test`.
+- **English and Russian.** Both versions of a phrase sit side by side in the code: `t('по-русски', 'in English')`. The page opens in English, and the choice is kept in `sessionStorage`.
+- **Plain words first.** By default the page says cell, byte, spare bytes, format note. Every section has its own “Engineering details” checkbox (`src/lib/detail.tsx`) that switches that section to the terms of the standard. Reasons for a failed scan are stored as a `plain` / `full` pair.
+- **The verdict in the style section** is based on a blurred picture with noise and uneven light, not on the clean drawing. Light cells on a dark background are read as a negative, and the page warns that not every scanner can do this.
+- **Games inside a code.** The page scans the drawn matrix and runs the resulting string in a sandboxed `iframe`. A phone will not run such a program.
+- **The `remainder` type.** The 7 remainder modules of versions 2–6 belong neither to the data nor to the error correction, so they have a type of their own.
+- **Correction limit.** The counter shows ⌊EC/2⌋ per block, which is what a real decoder fixes. For versions 1-L, 1-M and 2-L the standard plans for one codeword less and leaves the rest as protection against false decoding.
+- **“25% of the center”** counts codewords, not area, because the spare is measured in codewords. A cutout of a quarter of the area breaks even level H: none of 120 test codes could be read.
+- **Penalty N3** is searched for inside the symbol, without the quiet zone. Implementations differ here, and the choice of mask does not affect readability.
+- **No ECI header**, as in most generators: cameras recognize UTF-8 by its content.
+- **Scanner.** The `.wasm` file is about 1 MB and loads once when the page opens; there is no verdict until it is ready. The page calls the low-level synchronous function of `zxing-wasm`, so a check fits into one frame and the verdict does not flicker during a brush stroke. After updating the package, run `npm test` first.
 
-## Что проверяют тесты
+## What the tests check
 
-`scripts/test-encoder.ts` сверяет EC-байты и строки формата с опубликованными значениями и сравнивает 576 матриц модуль в модуль с независимым
-энкодером `qrcode` (он нужен только тестам). Штрихкод сверен с эталоном JsBarcode, Data Matrix — с эталоном bwip-js; проверено, что любая одиночная ошибка в цифре штрихкода замечается.
+- `scripts/test-encoder.ts` compares error correction bytes and format strings with published values, and 576 matrices, module by module, with the independent `qrcode` encoder. The barcode is checked against JsBarcode and the Data Matrix against bwip-js. Any single wrong digit in a barcode must be noticed.
+- `scripts/test-i18n.ts` goes through every module and every reason for failure and makes sure the English texts contain no Cyrillic.
+- `scripts/test-limits.ts` scans the game codes and the phone codes and compares the result with the original byte by byte.
+- `scripts/test-scan.ts` renders codes and expects ZXing to return exactly the original string: Latin, URLs, Cyrillic, emoji, all versions, levels and masks, and 800 random strings. It also checks the damage counter (a code at the limit reads, one byte over does not), the four attacks from section 06, 600 random brush strokes, and the barcode and Data Matrix from section 01.
 
-`scripts/test-i18n.ts` проходит по каждой клетке и каждой причине отказа и следит, чтобы в английских текстах не было кириллицы.
-
-`scripts/test-limits.ts` читает коды с играми и коды для телефона и сравнивает прочитанное с исходным байт в байт.
-
-`scripts/test-scan.ts` рендерит коды в RGBA и требует от ZXing строго исходную строку: латиница, URL, кириллица, эмодзи, все версии, уровни и маски,
-800 случайных строк. Там же проверяются счётчик живучести (ровно предел читается, предел + 1 — нет), четыре атаки раздела 06 и 600 случайных мазков.
+`tools/` holds browser checks that need [Playwright](https://playwright.dev) and a running `npx vite preview --port 4173`: `node tools/e2e.cjs` and `node tools/e2e-limits.cjs`. `python3 tools/inline.py` packs the build into a single file, `dist/single/index.html`.
