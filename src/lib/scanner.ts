@@ -11,7 +11,7 @@ async function fetchWasm(): Promise<ArrayBuffer> {
   const inline = document.getElementById('zxing-wasm')?.textContent;
   if (inline) return Uint8Array.from(atob(inline.trim()), (c) => c.charCodeAt(0)).buffer;
   const response = await fetch(wasmUrl);
-  if (!response.ok) throw new Error(`Сканер не загрузился: ${response.status}`);
+  if (!response.ok) throw new Error(`The scanner did not load: ${response.status}`);
   return response.arrayBuffer();
 }
 
