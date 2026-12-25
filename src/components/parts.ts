@@ -1,23 +1,24 @@
-import type { Text } from '../lib/lang';
+import { pick, type Text, type Translate } from '../lib/lang';
 import { TYPE_COLOR } from '../lib/palette';
-import type { ModuleType } from '../qr/encoder';
-
-export const SAMPLE = 'HELLO QR';
-/** Non-breaking space: the example must not be split between lines. */
-const SHOWN = SAMPLE.replace(' ', '\u00a0');
+import type { ModuleType, QrCode } from '../qr/encoder';
 
 export interface Part {
   title: Text;
   text: Text;
   types: ModuleType[];
-  /** A polyline from the edge of the part to its number and on to the label; one unit is a cell. */
-  from: [number, number];
-  mark: [number, number];
 }
 
 /** The color of a part in the current style. */
 export const partColor = (p: Part) => TYPE_COLOR[p.types[0]];
 export const partOf = (type: ModuleType) => PARTS.findIndex((p) => p.types.includes(type));
+
+/** The description of a part, with the text of the code put in. */
+export function partText(p: Part, t: Translate, qr: QrCode): string {
+  const chars = [...qr.text];
+  // A non-breaking space keeps a short example on one line.
+  const shown = chars.length > 24 ? `${chars.slice(0, 22).join('').trim()}…` : qr.text.replaceAll(' ', '\u00a0');
+  return pick(t, p.text).replace('{text}', () => shown);
+}
 
 /** In the order the scanner reads the parts. */
 export const PARTS: Part[] = [
@@ -28,8 +29,6 @@ export const PARTS: Part[] = [
       en: 'First the camera looks for the three big squares in the corners, known as eyes. They show where the code is and which way it is turned.',
     },
     types: ['finder', 'separator', 'timing', 'alignment', 'dark'],
-    from: [29, 7.5],
-    mark: [31, 7.5],
   },
   {
     title: { ru: 'Служебная запись', en: 'Format note' },
@@ -38,18 +37,14 @@ export const PARTS: Part[] = [
       en: 'Then the scanner reads a short instruction on how to decode the rest of the cells.',
     },
     types: ['format'],
-    from: [29, 12.5],
-    mark: [31, 12.5],
   },
   {
     title: { ru: 'Текст', en: 'Text' },
     text: {
-      ru: `Дальше само сообщение, клетка за клеткой. Здесь это «${SHOWN}».`,
-      en: `Next comes the message itself, cell by cell. Here it is “${SHOWN}”.`,
+      ru: 'Дальше само сообщение, клетка за клеткой. Здесь это «{text}».',
+      en: 'Next comes the message itself, cell by cell. Here it is “{text}”.',
     },
     types: ['data'],
-    from: [29, 20.6],
-    mark: [31, 20.6],
   },
   {
     title: { ru: 'Запас', en: 'Spare' },
@@ -58,7 +53,5 @@ export const PARTS: Part[] = [
       en: 'And finally, numbers calculated from the text. With them the scanner rebuilds whatever is erased, stained or covered by a logo.',
     },
     types: ['ec', 'remainder'],
-    from: [15, 29],
-    mark: [15, 31],
   },
 ];

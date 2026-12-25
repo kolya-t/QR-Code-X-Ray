@@ -1,24 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PARTS, partColor, partOf } from '../components/parts';
+import { PARTS, partColor, partOf, partText } from '../components/parts';
 import { SECTIONS } from '../components/SectionNav';
+import { TextField } from '../components/TextField';
 import { Canvas, useReducedMotion, type Draw } from '../lib/Canvas';
 import { pick, useT } from '../lib/lang';
 import { INK, mix, WHITE } from '../lib/palette';
-import { encodeQr, QUIET_ZONE } from '../qr/encoder';
+import { QUIET_ZONE } from '../qr/encoder';
 import type { HeroProps } from '.';
 import { useCanvasScan } from './useCanvasScan';
 
-const PHRASES = ['HELLO QR', 'THANK YOU', 'COME AGAIN'];
 /** Milliseconds: the head prints the code, then a marker goes over each part. */
 const PRINT = 1300;
 const MARK = 420;
 
-export function ReceiptHero({ title }: HeroProps) {
+export function ReceiptHero({ title, lead: _, ...field }: HeroProps) {
+  const { qr } = field;
+  const phrase = qr.text;
   const t = useT();
   const reduced = useReducedMotion();
-  const [copy, setCopy] = useState(0);
-  const phrase = PHRASES[copy % PHRASES.length];
-  const qr = useMemo(() => encodeQr(phrase, 'H'), [phrase]);
   const counts = useMemo(() => PARTS.map((_, i) => qr.modules.filter((m) => partOf(m.type) === i).length), [qr]);
   const [marked, setMarked] = useState([true, true, true, true]);
   const [printed, setPrinted] = useState(false);
@@ -26,10 +25,16 @@ export function ReceiptHero({ title }: HeroProps) {
   const clock = useRef({ start: 0, last: 0, frame: '' });
   const { ready, text, check } = useCanvasScan();
 
-  useEffect(() => {
+  const print = () => {
     clock.current = { start: 0, last: 0, frame: '' };
     sweep.current = [0, 0, 0, 0];
     setPrinted(false);
+  };
+  const first = useRef(qr);
+  useEffect(() => {
+    // Typing must not start the printer on every letter: the new code shows up finished.
+    if (first.current !== qr) clock.current.start = -PRINT;
+    first.current = qr;
   }, [qr]);
 
   const draw = useCallback<Draw>(
@@ -86,13 +91,14 @@ export function ReceiptHero({ title }: HeroProps) {
               'A QR code is text written in dark and light cells. This is the bill for every one of them. The lines go in the order a scanner reads the code.',
             )}
           </p>
+          <TextField {...field} />
           <div className="receipt-body">
             <div>
               <Canvas draw={draw} animate label={t(`Напечатанный QR-код: ${phrase}`, `A printed QR code: ${phrase}`)} className="block aspect-square w-full" />
               <p role="status">
                 {!ready ? t('Сканер загружается', 'The scanner is loading') : !printed ? t('Печатается', 'Printing') : text === phrase ? t(`Сканер прочитал «${phrase}»`, `The scanner read “${phrase}”`) : t('Сканер ещё не прочитал', 'Not scanned yet')}
               </p>
-              <button type="button" className="receipt-again" onClick={() => setCopy(copy + 1)}>{t('Напечатать ещё', 'Print another')}</button>
+              <button type="button" className="receipt-again" onClick={print}>{t('Напечатать ещё', 'Print another')}</button>
             </div>
             <ol>
               {PARTS.map((p, i) => (
@@ -102,7 +108,7 @@ export function ReceiptHero({ title }: HeroProps) {
                     <i aria-hidden />
                     <b>{counts[i]}</b>
                   </button>
-                  <p>{i === 2 ? t(`Дальше само сообщение, клетка за клеткой. Здесь это «${phrase}».`, `Next comes the message itself, cell by cell. Here it is “${phrase}”.`) : pick(t, p.text)}</p>
+                  <p>{partText(p, t, qr)}</p>
                 </li>
               ))}
               <li className="receipt-total">
@@ -121,7 +127,7 @@ export function ReceiptHero({ title }: HeroProps) {
                 <a href={`#${s.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView(); }}>
                   <span>{pick(t, s.title)}</span>
                   <i aria-hidden />
-                  <b>{i ? String(i).padStart(2, '0') : '00'}</b>
+                  <b>{String(i + 1).padStart(2, '0')}</b>
                 </a>
               </li>
             ))}

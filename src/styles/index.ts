@@ -1,10 +1,11 @@
 import type { ComponentType } from 'react';
+import type { TextFieldProps } from '../components/TextField';
 import type { Text } from '../lib/lang';
 import { applyPalette, DRAWING, type Palette } from '../lib/palette';
 import { DrawingHero } from './DrawingHero';
 import { ReceiptHero } from './ReceiptHero';
 
-export interface HeroProps {
+export interface HeroProps extends TextFieldProps {
   title: string;
   lead: string;
 }

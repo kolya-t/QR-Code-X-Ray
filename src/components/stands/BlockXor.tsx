@@ -4,13 +4,14 @@ import type { QrCode } from '../../qr/encoder';
 
 interface Props {
   qr: QrCode;
-  /** Module indexes of the selected character. */
-  cells: number[];
-  color: string;
+  /** Module indexes of the selected byte; without them the note takes the place of the figures. */
+  cells?: number[];
+  color?: string;
+  note?: string;
 }
 
-/** The character up close: bits before the mask ⊕ mask pattern = what is printed in the code. */
-export function BlockXor({ qr, cells, color }: Props) {
+/** The byte up close: bits before the mask ⊕ mask pattern = what is printed in the code. */
+export function BlockXor({ qr, cells = [], color = INK, note }: Props) {
   const t = useT();
   const mods = cells.map((i) => qr.modules[i]);
   // Empty rows and columns between parts of the shape are squeezed so that it stays large.
@@ -30,7 +31,7 @@ export function BlockXor({ qr, cells, color }: Props) {
 
   const figure = (title: string, fill: (k: number) => string, text: (k: number) => string) => (
     <figure className="min-w-0 flex-1">
-      <svg viewBox={`-0.1 -0.1 ${cols.length + 0.2} ${rows.length + 0.2}`} className="mx-auto block h-44 max-w-full" role="img" aria-label={title}>
+      <svg viewBox={`-0.1 -0.1 ${cols.length + 0.2} ${rows.length + 0.2}`} className="mx-auto block h-36 max-w-full" role="img" aria-label={title}>
         {mods.map((m, k) => {
           const bg = fill(k);
           return (
@@ -46,18 +47,21 @@ export function BlockXor({ qr, cells, color }: Props) {
       <figcaption className="mt-2 text-center text-[14px] leading-snug">{title}</figcaption>
     </figure>
   );
-  const sign = (s: string) => <span className="h-44 content-center font-mono text-[24px]" aria-hidden>{s}</span>;
+  const sign = (s: string) => <span className="h-36 content-center font-mono text-[24px]" aria-hidden>{s}</span>;
 
   return (
-    <div className="mt-6">
-      <div className="flex max-w-[30rem] items-start gap-2 border border-rule bg-panel px-3 py-4">
-        {figure(t('биты знака', 'character bits'), (k) => (mods[k].raw ? color : WHITE), (k) => String(mods[k].raw))}
+    <div className="mt-4 grid max-w-[30rem] border border-rule bg-panel px-3 py-3 *:[grid-area:1/1]">
+      {note && <p className="m-auto max-w-[26ch] text-center text-[15px] leading-snug text-muted">{note}</p>}
+      <div className={`flex items-start gap-2 ${note ? 'invisible' : ''}`} aria-hidden={note !== undefined}>
+        {figure(t('биты', 'bits'), (k) => (mods[k].raw ? color : WHITE), (k) => String(mods[k].raw))}
         {sign('⊕')}
         {figure(t(`маска ${qr.mask}`, `mask ${qr.mask}`), (k) => (mods[k].flipped ? '#5F5B52' : WHITE), (k) => (mods[k].flipped ? '1' : '0'))}
         {sign('=')}
         {figure(t('клетки в коде', 'cells in the code'), (k) => (mods[k].value ? INK : WHITE), (k) => String(mods[k].value))}
       </div>
-      <p className="mt-2 text-[14px] leading-snug text-muted">{t('В готовом коде цвета другие: там, где в маске стоит 1, клетка переворачивается. О масках следующий раздел.', 'The finished code looks different: wherever the mask has a 1, the cell flips. Masks are the next section.')}</p>
+      <p className={`mt-2 self-end text-[14px] leading-snug text-muted ![grid-area:2/1] ${note ? 'invisible' : ''}`} aria-hidden={note !== undefined}>
+        {t('Где в маске стоит 1, клетка переворачивается. О масках следующий раздел.', 'Wherever the mask has a 1, the cell flips. Masks are the next section.')}
+      </p>
     </div>
   );
 }

@@ -1,23 +1,16 @@
 import { useMemo, type ReactNode } from 'react';
 import type { Description } from '../../lib/describe';
 import { describeModule, hex } from '../../lib/describe';
-import { DAMAGE } from '../../lib/palette';
 import { segmentIndexOf, type QrCode } from '../../qr/encoder';
 import { useT, type Translate } from '../../lib/lang';
 import { EngNote } from '../Engineering';
 import { Swatch } from '../ui';
+import { BlockXor } from './BlockXor';
 
 interface Cell {
   qr: QrCode;
   index: number;
   info: Description;
-}
-
-interface Props extends Cell {
-  /** What the scanner sees here after the damage. */
-  seen: 0 | 1;
-  /** Any cell of the code is damaged. */
-  damaged: boolean;
 }
 
 /** One cell per kind of content, with the longest text of its kind. */
@@ -34,13 +27,6 @@ function longestOfEachKind(qr: QrCode, t: Translate): Cell[] {
     if (length > (kinds.get(kind)?.length ?? 0)) kinds.set(kind, { qr, index, info, length });
   });
   return [...kinds.values()];
-}
-
-/** Every phrase about the color of a cell. */
-function everyColorCase(qr: QrCode): number[] {
-  const cases = new Map<string, number>();
-  qr.modules.forEach((m, i) => cases.set(m.orderIndex < 0 ? `f${m.value}` : `d${m.flipped}${m.raw}`, i));
-  return [...cases.values()];
 }
 
 /** Takes the height of the tallest option, so the blocks below stay put from cell to cell. */
@@ -90,35 +76,6 @@ function Bits({ info, index }: Cell) {
   );
 }
 
-function CellColor({ qr, index, seen }: { qr: QrCode; index: number; seen: 0 | 1 }) {
-  const t = useT();
-  const color = (dark: number) => (dark ? t('чёрный', 'black') : t('белый', 'white'));
-  const m = qr.modules[index];
-  return (
-    <p className="text-[15px] leading-snug">
-      {m.orderIndex < 0
-        ? t(
-            `Эта клетка ${m.value ? 'чёрная' : 'белая'}. На ориентиры и служебную запись маска не действует.`,
-            `This cell is ${color(m.value)}. The mask does not affect landmarks or the format note.`,
-          )
-        : m.flipped
-          ? t(
-              `В этой клетке записан бит ${m.raw}, то есть ${m.raw ? 'чёрный' : 'белый'} цвет. Маска ${qr.mask} его перевернула, и клетка стала ${m.value ? 'чёрной' : 'белой'}.`,
-              `This cell stores bit ${m.raw}, which means ${color(m.raw)}. Mask ${qr.mask} flipped it, so the cell turned ${color(m.value)}.`,
-            )
-          : t(
-              `В этой клетке записан бит ${m.raw}, она ${m.raw ? 'чёрная' : 'белая'}. Маска ${qr.mask} её не тронула.`,
-              `This cell stores bit ${m.raw}, so it is ${color(m.raw)}. Mask ${qr.mask} left it alone.`,
-            )}
-      {seen !== m.value && (
-        <span className="mt-1.5 block font-semibold" style={{ color: DAMAGE }}>
-          {t(`Клетка испорчена: сканер видит ${seen ? 'чёрную' : 'белую'}.`, `The cell is damaged: the scanner sees ${seen ? 'black' : 'white'}.`)}
-        </span>
-      )}
-    </p>
-  );
-}
-
 function Details({ qr, index, info }: Cell) {
   const t = useT();
   const m = qr.modules[index];
@@ -164,21 +121,16 @@ function Details({ qr, index, info }: Cell) {
   );
 }
 
-export function InspectorPanel({ qr, index, info, seen, damaged }: Props) {
+export function InspectorPanel({ qr, index, info }: Cell) {
   const t = useT();
   const longest = useMemo(() => longestOfEachKind(qr, t), [qr, t]);
-  const colors = useMemo(() => everyColorCase(qr), [qr]);
   const cell = { qr, index, info };
+  const masked = qr.modules[index].orderIndex >= 0;
   return (
     <div>
       <Slot options={longest.map((c) => <About {...c} />)}><About {...cell} /></Slot>
-      <Slot className="mt-4" options={longest.map((c) => <Bits {...c} />)}><Bits {...cell} /></Slot>
-      <Slot
-        className="mt-4 border-t border-rule pt-3"
-        options={colors.map((i) => <CellColor qr={qr} index={i} seen={(damaged ? 1 - qr.modules[i].value : qr.modules[i].value) as 0 | 1} />)}
-      >
-        <CellColor qr={qr} index={index} seen={seen} />
-      </Slot>
+      <Slot className="mt-3" options={longest.map((c) => <Bits {...c} />)}><Bits {...cell} /></Slot>
+      {masked ? <BlockXor qr={qr} cells={info.group} color={info.color} /> : <BlockXor qr={qr} note={t('На ориентиры и служебную запись маска не действует.', 'The mask does not touch landmarks or the format note.')} />}
       <EngNote className="mt-4">
         <Slot options={longest.map((c) => <Details {...c} />)}><Details {...cell} /></Slot>
       </EngNote>

@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState, type PointerEvent } from 'react';
 import { Canvas, useReducedMotion, type Draw } from '../../lib/Canvas';
 import { DAMAGE, DATA, EC, INK, MUTED, PANEL, RULE, WHITE } from '../../lib/palette';
-import type { QrCode } from '../../qr/encoder';
+import type { EcLevel, QrCode } from '../../qr/encoder';
 import { useT } from '../../lib/lang';
-import { bytes } from '../../lib/words';
 import { Button } from '../ui';
 import { Cite } from '../Sources';
+import { BreakStand } from '../stands/BreakStand';
 import { Chapter } from './Chapter';
 import { SpareSum } from './SpareSum';
 
@@ -17,6 +17,9 @@ const PAD = { left: 34, right: 12, top: 14, bottom: 30 };
 const Y_MIN = -1;
 const Y_MAX = 11;
 const CURVES = 11;
+/** Milliseconds: a found point waits for the curve, then shows where its value comes from. */
+const WAIT = 500;
+const FIND = 900;
 
 /**
  * How far a possible curve strays from the true one: a polynomial of degree ≤ 2
@@ -31,13 +34,23 @@ function wobble(x: number, kept: number[], phase: number, time: number): number 
   return a * 3.2 + b * 1.1 * (x - 4) + Math.sin(phase * 3.1 + time * 0.6) * 0.3 * (x - 4) ** 2;
 }
 
-export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
+interface Props {
+  qr: QrCode;
+  level: EcLevel;
+  onLevel: (level: EcLevel) => void;
+}
+
+export function ReedSolomonChapter({ qr, level, onLevel }: Props) {
   const reduced = useReducedMotion();
   const t = useT();
   const [erased, setErased] = useState<ReadonlySet<number>>(new Set([2, 5]));
   const [hover, setHover] = useState<number | null>(null);
   const spread = useRef(0);
   const lastKept = useRef<number[]>(XS);
+  /** When the search for each erased point starts. The clock runs only while the chart is on screen. */
+  const plan = useRef(new Map<number, number>());
+  const clock = useRef({ t: 0, last: 0 });
+  const [found, setFound] = useState('');
 
   const kept = XS.filter((x) => !erased.has(x));
   const solved = kept.length >= NEED;
@@ -57,6 +70,15 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
       spread.current = reduced ? target : spread.current + (target - spread.current) * 0.14;
       if (Math.abs(target - spread.current) < 0.002) spread.current = target;
       const s = spread.current;
+
+      const c = clock.current;
+      c.t += Math.min(50, now - c.last);
+      c.last = now;
+      for (const x of plan.current.keys()) if (!ok || !erased.has(x)) plan.current.delete(x);
+      if (ok) for (const x of erased) if (!plan.current.has(x)) plan.current.set(x, Math.max(c.t + WAIT, ...[...plan.current.values()].map((v) => v + FIND * 0.8)));
+      /** 0 — not looked for yet, 1 — found. */
+      const progress = (x: number) => (reduced ? Number(ok) : ok ? Math.min(1, Math.max(0, (c.t - plan.current.get(x)!) / FIND)) : 0);
+      setFound([...erased].filter((x) => progress(x) === 1).join());
 
       const iw = w - PAD.left - PAD.right;
       const ih = h - PAD.top - PAD.bottom;
@@ -143,19 +165,32 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
           ctx.fillStyle = INK;
           ctx.font = '600 16px "IBM Plex Mono", monospace';
           ctx.fillText(String(P(x)), px, py - r - 13);
-        } else if (s < 1) {
-          ctx.globalAlpha = 1 - s;
-          shape();
-          ctx.fillStyle = WHITE;
-          ctx.fill();
-          ctx.setLineDash([4, 3]);
+        } else if (progress(x) > 0) {
+          // Up from the axis to the curve, then left to the scale: that is where the value comes from.
+          const p = progress(x);
+          const up = Math.min(1, p / 0.45);
+          const left = Math.min(1, Math.max(0, (p - 0.45) / 0.35));
+          const foot = Y(Y_MIN);
           ctx.strokeStyle = color;
+          ctx.globalAlpha = p < 0.8 ? 1 : (1 - p) / 0.2;
+          ctx.beginPath();
+          ctx.moveTo(px, foot);
+          ctx.lineTo(px, foot + (py - foot) * up);
+          if (left) ctx.lineTo(px + (PAD.left - px) * left, py);
           ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = INK;
-          ctx.font = '600 16px "IBM Plex Mono", monospace';
-          ctx.fillText(String(P(x)), px, py - r - 13);
           ctx.globalAlpha = 1;
+          if (up === 1) {
+            shape();
+            ctx.fillStyle = WHITE;
+            ctx.fill();
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = color;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = INK;
+            ctx.font = '600 16px "IBM Plex Mono", monospace';
+            ctx.fillText(String(P(x)), px, py - r - 13);
+          }
         }
         if (erased.has(x)) {
           const by = Y(Y_MIN) - 14;
@@ -178,11 +213,9 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
     return x >= 1 && x <= 7 ? x : null;
   };
 
+  const isFound = (x: number) => solved && found.split(',').includes(String(x));
+
   const b = qr.blocks[0];
-  const parts = qr.blocks.length;
-  const dataBytes = qr.blocks.reduce((a, x) => a + x.data.length, 0);
-  const spareBytes = qr.blocks.reduce((a, x) => a + x.ec.length, 0);
-  const limit = qr.blocks.reduce((a, x) => a + x.correctable, 0);
   // In three small codes the standard keeps a few check bytes back, so it promises less than the math gives.
   const promised = b.correctable - (['1-L', '1-M', '2-L'].includes(`${qr.version}-${qr.level}`) ? 1 : 0);
   return (
@@ -265,8 +298,8 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
                   className="min-h-14 border-l border-rule px-0.5 py-1 text-center leading-tight first:border-l-0 last:border-r"
                   style={gone ? { color: solved ? INK : DAMAGE } : { background: color, color: WHITE }}
                 >
-                  <span className="block font-mono text-[20px] font-semibold">{gone && !solved ? '?' : P(x)}</span>
-                  <span className="hidden text-[13px] sm:block">{gone ? (solved ? t('найдена', 'found') : t('потеряна', 'lost')) : x <= NEED ? t('данные', 'data') : t('запас', 'spare')}</span>
+                  <span className="block font-mono text-[20px] font-semibold">{gone && !isFound(x) ? '?' : P(x)}</span>
+                  <span className="hidden text-[13px] sm:block">{gone ? (isFound(x) ? t('найдена', 'found') : solved ? t('ищем', 'looking') : t('потеряна', 'lost')) : x <= NEED ? t('данные', 'data') : t('запас', 'spare')}</span>
                 </button>
               );
             })}
@@ -279,20 +312,7 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
         </div>
 
         <div className="text-[16px] leading-relaxed">
-          <h3 className="text-[20px] leading-tight font-semibold">{t('В твоём коде сейчас', 'In your code right now')}</h3>
-          <p className="mt-2">
-            {t(
-              `${bytes(dataBytes, t)} под текст и ${bytes(spareBytes, t)} запаса. Можно испортить ${bytes(limit, t)}${parts > 1 ? `, по ${b.correctable} в каждой из ${parts} частей` : ''}.`,
-              `${bytes(dataBytes, t)} for the text and ${bytes(spareBytes, t)} to spare. Up to ${bytes(limit, t)} can be damaged${parts > 1 ? `, ${b.correctable} in each of ${parts} parts` : ''}.`,
-            )}
-          </p>
-          <p className="mt-3">
-            {t(
-              'Почему только половину запаса? На графике видно, какие точки стёрты. Сканер этого не знает: испорченный байт выглядит как обычный. Половина запаса уходит на то, чтобы найти ошибки, вторая — чтобы их исправить.',
-              'Why only half of the spare? On the chart you can see which points are gone. The scanner cannot: a damaged byte looks like any other. Half of the spare goes into finding the errors, the other half into fixing them.',
-            )}
-          </p>
-          <div className="mt-5 bg-ink p-4 text-[16px] leading-relaxed text-paper">
+          <div className="bg-ink p-4 text-[16px] leading-relaxed text-paper">
             <p>
               {t(
                 <>
@@ -312,6 +332,8 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
           </div>
         </div>
       </div>
+
+      <BreakStand qr={qr} level={level} onLevel={onLevel} />
     </Chapter>
   );
 }

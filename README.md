@@ -2,7 +2,7 @@
 
 **Open the site: https://kolya-t.github.io/QR-Code-X-Ray/**
 
-An interactive look inside a QR code, in English and Russian. Type your own text, erase parts of the code and see at once whether a real scanner still reads it. An overview and a workbench come first, followed by eight short sections that go from the barcode to games stored inside a QR code.
+An interactive look inside a QR code, in English and Russian. Type your own text and the whole page takes that very code apart. An overview comes first, followed by nine short sections that go from the barcode to games stored inside a QR code. Each has something to try: X-ray a cell, build the code step by step, erase a part and see at once whether a real scanner still reads it, and finally read a code by hand.
 
 Built with Vite, React, TypeScript and Tailwind CSS. The QR encoder is written from scratch, and the scanner is [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) compiled to WebAssembly.
 
@@ -29,21 +29,24 @@ Every push to `main` is tested, built and published by GitHub Actions (`.github/
 | `src/lib/lang.ts`, `words.ts` | the two page languages and plural forms |
 | `src/lib/scanner.ts` | loads the scanner and reports when it is ready |
 | `src/lib/drawStyled.ts` | the styled code and its “photo” with blur, noise and uneven light |
+| `src/lib/usePainting.ts` | the brush of sections 05 and 06: strokes, undo, fingers that scroll |
 | `src/lib/` | canvas, symbol drawing, module descriptions, build timeline |
 | `src/styles/` | page styles: a palette, a first screen and CSS for each |
 | `src/data/sources.ts`, `src/components/Sources.tsx` | sources of the facts: a numbered link after a fact and the list at the end of the page |
 | `src/data/` | games stored in QR codes and texts for the phone camera; `scripts/make-game-qr.ts` builds the matrices |
-| `src/components/Overview.tsx` | first screen: a whole code and its four parts |
+| `src/components/Overview.tsx`, `TextField.tsx` | first screen: the text field, a camera finding the code, its four parts |
 | `src/components/SectionNav.tsx` | sticky section bar and the RU / EN switch |
-| `src/components/HeroQrWorkbench.tsx` | the workbench: eraser, X-ray, step-by-step build, scanner |
-| `src/components/chapters/` | sections 01–08: barcode, letters, snake, masks, spare bytes, weak spots, style, limits |
+| `src/components/stands/` | what the reader plays with inside the sections: X-ray and build (03), eraser and repair (05) |
+| `src/components/chapters/` | sections 01–09: barcode, letters, snake, masks, spare bytes, weak spots, style, limits, reading a code by hand |
 
 ## Design decisions
 
 - **English and Russian.** Both versions of a phrase sit side by side in the code: `t('по-русски', 'in English')`. The page opens in English, and the choice is kept in `sessionStorage`.
 - **Plain words first, engineering details always visible.** The main text says cell, byte, spare bytes, format note. Terms of the standard, formulas and hex values sit next to it in their own style: a framed note or a monospaced line (`src/components/Engineering.tsx`). They only add what the main text does not say, so they can be skipped. Reasons for a failed scan are stored as a `plain` / `deep` pair.
 - **The verdict in the style section** is based on a blurred picture with noise and uneven light, not on the clean drawing. Light cells on a dark background are read as a negative, and the page warns that not every scanner can do this.
-- **Damage marks on the workbench.** A red frame means a damaged cell, and the inside of the cell looks the way the scanner sees it, so a phone pointed at the screen agrees with the verdict in most cases. A solid red cell on black was read as light.
+- **Damage marks under the eraser.** A red frame means a damaged cell, and the inside of the cell looks the way the scanner sees it, so a phone pointed at the screen agrees with the verdict in most cases. A solid red cell on black was read as light.
+- **A long text lowers the protection level by itself.** The level is chosen in section 05, and the first screen only asks for the text. The chosen level comes back as soon as the text fits it again.
+- **A finger over the eraser.** A vertical drag scrolls the page, and a drag that starts sideways paints, so a full-width canvas does not trap the reader on a phone.
 - **Games inside a code.** The page scans the drawn matrix and runs the resulting string in a sandboxed `iframe`. A phone will not run such a program.
 - **The `remainder` type.** The 7 remainder modules of versions 2–6 belong neither to the data nor to the error correction, so they have a type of their own.
 - **Correction limit.** The counter shows ⌊EC/2⌋ per block, which is what a real decoder fixes. For versions 1-L, 1-M and 2-L the standard plans for one codeword less and leaves the rest as protection against false decoding.

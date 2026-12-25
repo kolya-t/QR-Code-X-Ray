@@ -20,6 +20,7 @@
 .receipt-paper { --tooth: 10px; background: #fdfdfb; padding: 26px clamp(16px, 2.6vw, 36px) 34px; container-type: inline-size; font-family: var(--display); mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) 51% repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat; }
 .receipt h1 { font-size: min(10.9cqw, 6rem); font-weight: 800; line-height: 1; letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; text-align: center; scale: 1 1.5; margin-block: 0.32em 0.42em; }
 .receipt-lead { font-family: var(--font-sans); font-size: 17px; line-height: 1.4; }
+.receipt .text-field { margin-top: 16px; }
 .receipt-body { display: grid; gap: 16px 28px; margin-top: 16px; padding-top: 16px; border-top: 2px dashed #1a1b1d; }
 .receipt-body [role='status'] { margin-top: 6px; text-align: center; font-size: 13px; font-weight: 700; min-height: 1.5em; }
 .receipt-again { display: block; width: 100%; min-height: 48px; margin-top: 8px; background: #1a1b1d; color: #fff; font-weight: 700; font-size: 15px; text-transform: uppercase; }

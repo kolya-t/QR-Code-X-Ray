@@ -168,12 +168,34 @@ export function damagedCodewords(qr: QrCode, damage: DamageLayer): Set<number> {
   return wrongCodewords(qr, framed, seen);
 }
 
+const framedIndex = (qr: QrCode, m: { row: number; col: number }) => (m.row + QUIET_ZONE) * sideOf(qr.size) + m.col + QUIET_ZONE;
+
+/** The value of a codeword as the scanner sees it under the damage, with the mask taken off. */
+export function readCodeword(qr: QrCode, damage: DamageLayer, index: number): number {
+  const seen = applyDamage(frameMatrix(qr.matrix, qr.size), damage);
+  return qr.path.slice(index * 8, index * 8 + 8).reduce((v, i) => {
+    const m = qr.modules[i];
+    return (v << 1) | (seen[framedIndex(qr, m)] ^ (m.flipped ? 1 : 0));
+  }, 0);
+}
+
+/** The same damage without the cells of the given codewords. */
+export function healCodewords(qr: QrCode, damage: DamageLayer, codewords: readonly number[]): DamageLayer {
+  const cells = damage.cells.slice();
+  for (const index of codewords) for (const i of qr.path.slice(index * 8, index * 8 + 8)) cells[framedIndex(qr, qr.modules[i])] = Op.None;
+  return { side: damage.side, cells };
+}
+
+/** One layer of damage on top of another. */
+export function stackDamage(under: DamageLayer, over: DamageLayer): DamageLayer {
+  return { side: under.side, cells: under.cells.map((op, i) => over.cells[i] || op) };
+}
+
 function wrongCodewords(qr: QrCode, framed: Uint8Array, seen: Uint8Array): Set<number> {
-  const side = sideOf(qr.size);
   const bad = new Set<number>();
   for (const m of qr.modules) {
     if (m.byteIndex < 0) continue;
-    const i = (m.row + QUIET_ZONE) * side + m.col + QUIET_ZONE;
+    const i = framedIndex(qr, m);
     if (framed[i] !== seen[i]) bad.add(m.byteIndex);
   }
   return bad;

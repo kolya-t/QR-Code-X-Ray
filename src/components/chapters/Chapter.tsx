@@ -31,13 +31,13 @@ export function Chapter({ id, number, title, note, lead, deep, aside, children }
   if (aside) {
     return (
       <section id={id} aria-labelledby={`${id}-title`} className="chapter mt-16 border-t-2 border-ink pt-4 lg:mt-24">
-        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,min(48rem,58%))_minmax(0,1fr)]">
-          <div className="lg:order-2">
+        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,min(48rem,58%))_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+          <div className="lg:col-start-2">
             {heading}
             <div className="mt-4">{text}</div>
-            <div className="mt-6 border-t border-rule pt-5">{aside}</div>
           </div>
-          <div>{children}</div>
+          <div className="lg:sticky lg:top-15 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">{children}</div>
+          <div className="border-t border-rule pt-5 lg:col-start-2">{aside}</div>
         </div>
       </section>
     );

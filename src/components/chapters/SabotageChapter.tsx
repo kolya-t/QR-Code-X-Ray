@@ -2,9 +2,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { Canvas, type Draw } from '../../lib/Canvas';
 import { drawSymbol, geometry } from '../../lib/drawQr';
 import { WHITE } from '../../lib/palette';
+import { usePainting } from '../../lib/usePainting';
 import { useScan } from '../../lib/useScan';
 import {
-  applyDamage, cutCenter, diagnose, emptyDamage, fillQuietZone, frameMatrix, paintFinder, sideOf, wipeFormat,
+  applyDamage, cutCenter, diagnose, emptyDamage, fillQuietZone, frameMatrix, Op, paintFinder, sideOf, stackDamage, wipeFormat,
   type DamageLayer,
 } from '../../qr/damage';
 import { EC_LEVELS, encodeQr, pickVersion, utf8, type EcLevel, type QrCode } from '../../qr/encoder';
@@ -124,10 +125,11 @@ export function SabotageChapter({ text }: { text: string }) {
   const [current, setCurrent] = useState<AttackId | null>(null);
   const [tried, setTried] = useState<ReadonlySet<AttackId>>(new Set());
 
+  const paint = usePainting(qr.size, Op.White, 3);
   const layer = useMemo(() => {
     const attack = ATTACKS.find((a) => a.id === current);
-    return attack ? attack.apply(qr) : emptyDamage(qr.size);
-  }, [current, qr]);
+    return stackDamage(attack ? attack.apply(qr) : emptyDamage(qr.size), paint.damage);
+  }, [current, qr, paint.damage]);
   const grid = useMemo(() => applyDamage(frameMatrix(qr.matrix, qr.size), layer), [qr, layer]);
   const info = useMemo(() => diagnose(qr, layer), [qr, layer]);
   const scan = useScan(grid, sideOf(qr.size));
@@ -147,6 +149,7 @@ export function SabotageChapter({ text }: { text: string }) {
   /** The same button breaks the copy and brings it back. */
   const toggle = (id: AttackId) => {
     setCurrent(id === current ? null : id);
+    paint.clear();
     setTried(new Set([...tried, id]));
   };
 
@@ -154,9 +157,12 @@ export function SabotageChapter({ text }: { text: string }) {
     (ctx, w, h, dpr) => {
       ctx.fillStyle = WHITE;
       ctx.fillRect(0, 0, w, h);
-      drawSymbol(ctx, geometry(w, h, qr.size, dpr), qr, { xray: false, unmarked: current === 'quiet', damage: layer });
+      const g = geometry(w, h, qr.size, dpr);
+      drawSymbol(ctx, g, qr, { xray: false, unmarked: current === 'quiet', damage: layer });
+      paint.drawCursor(ctx, g);
     },
-    [qr, layer, current],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [qr, layer, current, paint.cursor],
   );
 
   return (
@@ -207,7 +213,8 @@ export function SabotageChapter({ text }: { text: string }) {
           <Canvas
             draw={draw}
             label={t('Копия QR-кода под атакой', 'Copy of the QR code under attack')}
-            className="mx-auto block aspect-square w-full max-w-[min(32rem,calc(100svh-18.75rem))] border border-rule bg-white"
+            {...paint.handlers}
+            className="mx-auto block aspect-square w-full max-w-[min(32rem,calc(100svh-18.75rem))] cursor-none touch-pan-y border border-rule bg-white select-none"
           />
           <div className="mt-3">
             <ScanStatus scan={scan} expected={text} info={info} />
@@ -221,10 +228,10 @@ export function SabotageChapter({ text }: { text: string }) {
               onChange={setWanted}
               options={EC_LEVELS.map((l) => ({ value: l, label: l, disabled: pickVersion(size, l) === null }))}
             />
-            <Button strong={current !== null} onClick={() => setCurrent(null)} disabled={current === null}>{t('Вернуть целый код', 'Restore the code')}</Button>
+            <Button strong={current !== null || !paint.clean} onClick={() => { setCurrent(null); paint.clear(); }} disabled={current === null && paint.clean}>{t('Вернуть целый код', 'Restore the code')}</Button>
           </div>
           <p className="mt-2 text-[14px] leading-snug text-muted">
-            {t('Попробуй логотип на уровне L: запаса уже не хватит.', 'Try the logo at level L: the spare bytes will no longer be enough.')}
+            {t('Можно стирать и самому: проведи по коду. А логотип попробуй на уровне L, там запаса уже не хватит.', 'You can erase by hand too: drag across the code. And try the logo at level L, where the spare bytes will no longer be enough.')}
           </p>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { BarcodeChapter } from './components/chapters/BarcodeChapter';
+import { DecodeChapter } from './components/chapters/DecodeChapter';
 import { LettersChapter } from './components/chapters/LettersChapter';
 import { LimitsChapter } from './components/chapters/LimitsChapter';
 import { MasksChapter } from './components/chapters/MasksChapter';
@@ -7,13 +8,12 @@ import { ReedSolomonChapter } from './components/chapters/ReedSolomonChapter';
 import { SabotageChapter } from './components/chapters/SabotageChapter';
 import { SnakeChapter } from './components/chapters/SnakeChapter';
 import { StyleChapter } from './components/chapters/StyleChapter';
-import { HeroQrWorkbench } from './components/HeroQrWorkbench';
 import { SectionNav } from './components/SectionNav';
 import { Cite, Sources } from './components/Sources';
 import { LangContext, TRANSLATE, type Lang } from './lib/lang';
 import { useSessionState } from './lib/session';
 import { applyStyle, isStyle, STYLE_IDS, STYLES, type StyleId } from './styles';
-import { EC_LEVELS, encodeQr, QrCapacityError, type EcLevel, type QrCode } from './qr/encoder';
+import { EC_LEVELS, encodeQr, pickVersion, QrCapacityError, utf8, type EcLevel, type QrCode } from './qr/encoder';
 
 const asked = new URLSearchParams(window.location.search).get('style') ?? import.meta.env.VITE_STYLE ?? '';
 
@@ -32,7 +32,11 @@ export function App() {
   }, [lang, title]);
 
   const [draft, setDraft] = useSessionState<string>('qr-xray:text', 'HELLO QR', () => true);
-  const [level, setLevel] = useSessionState<EcLevel>('qr-xray:level', 'H', (v) => (EC_LEVELS as readonly string[]).includes(v));
+  const [wanted, setWanted] = useSessionState<EcLevel>('qr-xray:level', 'H', (v) => (EC_LEVELS as readonly string[]).includes(v));
+
+  // A long text takes the highest level it fits.
+  const size = utf8(draft).length;
+  const level = [wanted, ...[...EC_LEVELS].reverse()].find((l) => pickVersion(size, l) !== null) ?? 'L';
 
   const attempt = useMemo((): QrCode | QrCapacityError | null => {
     if (draft === '') return null;
@@ -48,12 +52,12 @@ export function App() {
   if (attempt === null) error = t('Введи хотя бы один знак. Пока показан прежний код.', 'Type at least one character. The previous code stays on screen for now.');
   else if (attempt instanceof QrCapacityError) {
     error = t(
-      `Не помещается: в тексте ${attempt.bytes} байт, а на уровне ${attempt.level} здесь влезает ${attempt.capacity}. Сократи текст или снизь уровень защиты.`,
-      `Too long: the text takes ${attempt.bytes} bytes, and level ${attempt.level} fits ${attempt.capacity} here. Shorten the text or lower the protection level.`,
+      `Не помещается: в тексте ${attempt.bytes} байт, а сюда влезает ${attempt.capacity}. Пока показан прежний код.`,
+      `Too long: the text takes ${attempt.bytes} bytes, and only ${attempt.capacity} fit here. The previous code stays on screen for now.`,
     );
   }
 
-  // While the input is not valid, the workbench keeps the last code that worked.
+  // While the input is not valid, the page keeps the last code that worked.
   const last = useRef<QrCode | null>(null);
   last.current = attempt !== null && !(attempt instanceof QrCapacityError) ? attempt : (last.current ?? encodeQr('HELLO QR', level));
   const qr = last.current;
@@ -67,18 +71,18 @@ export function App() {
     <LangContext value={lang}>
       <Fragment key={style}>
       <SectionNav lang={lang} onLang={setLang} />
-      <Hero title={title} lead={lead} />
+      <Hero title={title} lead={lead} qr={qr} draft={draft} error={error} onText={setDraft} />
       <div className="sheet mx-auto max-w-[1560px] px-4 pb-24 sm:px-6 lg:px-8">
         <main>
-          <HeroQrWorkbench qr={qr} draft={draft} level={level} error={error} onText={setDraft} onLevel={setLevel} />
           <BarcodeChapter />
           <LettersChapter qr={qr} />
           <SnakeChapter qr={qr} />
           <MasksChapter qr={qr} onText={setDraft} />
-          <ReedSolomonChapter qr={qr} />
+          <ReedSolomonChapter qr={qr} level={qr.level} onLevel={setWanted} />
           <SabotageChapter text={qr.text} />
           <StyleChapter text={qr.text} />
           <LimitsChapter />
+          <DecodeChapter />
           <Sources />
         </main>
 

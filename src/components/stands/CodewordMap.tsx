@@ -8,11 +8,13 @@ import { Swatch } from '../ui';
 interface Props {
   qr: QrCode;
   bad: ReadonlySet<number>;
+  /** The byte being rebuilt. */
+  current?: number | null;
   onHover: (index: number | null) => void;
 }
 
 /** All codewords in the order they are laid down: blue is data, green is Reed–Solomon. */
-export const CodewordMap = memo(function CodewordMap({ qr, bad, onHover }: Props) {
+export const CodewordMap = memo(function CodewordMap({ qr, bad, current, onHover }: Props) {
   const t = useT();
   const data = qr.codewords.filter((c) => c.kind === 'data').length;
   const ec = qr.codewords.length - data;
@@ -40,7 +42,7 @@ export const CodewordMap = memo(function CodewordMap({ qr, bad, onHover }: Props
             <span
               key={c.index}
               data-i={c.index}
-              className="aspect-square"
+              className={`aspect-square transition-colors duration-300 ${c.index === current ? 'outline-2 outline-offset-1 outline-ink' : ''}`}
               style={hollow ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : { background: color }}
             />
           );

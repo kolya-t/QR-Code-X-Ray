@@ -1,14 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { BuildClock, buildTimeline, drawBuild } from '../../lib/buildTimeline';
 import { Canvas, useReducedMotion, type Draw } from '../../lib/Canvas';
-import { codewordModules, hex, segmentModules, showChar } from '../../lib/describe';
-import { fillCell, geometry, strokeGroup } from '../../lib/drawQr';
-import { DATA, EC, INK, mix, MUTED, TYPE_COLOR, WHITE } from '../../lib/palette';
-import type { QrCode } from '../../qr/encoder';
+import { codewordModules, describeModule, moduleOfDataBit, segmentModules, showChar } from '../../lib/describe';
+import { drawSymbol, fillCell, geometry, strokeGroup } from '../../lib/drawQr';
 import { useT, type Translate } from '../../lib/lang';
+import { DATA, EC, INK, mix, MUTED, TYPE_COLOR, WHITE } from '../../lib/palette';
+import { useScan } from '../../lib/useScan';
 import { bytes } from '../../lib/words';
-import { BlockXor } from './BlockXor';
-import { EngNote, Term } from '../Engineering';
+import { diagnose, emptyDamage, frameMatrix, sideOf } from '../../qr/damage';
+import type { QrCode } from '../../qr/encoder';
+import { ScanStatus } from '../ScanStatus';
 import { Cite } from '../Sources';
+import { BuildPanel } from '../stands/BuildPanel';
+import { InspectorPanel } from '../stands/InspectorPanel';
+import { Segmented } from '../ui';
 import { Chapter } from './Chapter';
 
 interface Token {
@@ -50,33 +55,73 @@ function tokenize(qr: QrCode, t: Translate): Token[] {
   return out;
 }
 
-/** Snake step numbers folded into continuous ranges: “37–40 and 65–68”. */
-function steps(qr: QrCode, part: number[], t: Translate): string {
-  const orders = part.map((i) => qr.modules[i].orderIndex + 1);
-  const ranges: [number, number][] = [];
-  for (const o of orders) {
-    const last = ranges[ranges.length - 1];
-    if (last && o === last[1] + 1) last[1] = o;
-    else ranges.push([o, o]);
-  }
-  return ranges.map(([a, b]) => `${a}–${b}`).join(t(' и ', ' and '));
-}
-
 const byteOf = (qr: QrCode, part: number[]) => part.reduce((v, i) => (v << 1) | qr.modules[i].raw, 0);
+
+type Mode = 'xray' | 'build';
+const STAGE = 'mx-auto mt-3 block aspect-square w-full max-w-[max(20rem,min(48rem,calc(100svh-14.5rem)))] border border-rule bg-white';
+const modeLabel = (title: string, note: string) => (
+  <span className="block text-center text-[15px]">
+    <span className="font-semibold">{title}</span>
+    <span className="hidden text-[13px] opacity-75 sm:block">{note}</span>
+  </span>
+);
+/** The quiet zone is narrower here: only the arrows of the route live in it. */
+const MARGIN = 2.5;
 
 export function SnakeChapter({ qr }: { qr: QrCode }) {
   const reduced = useReducedMotion();
   const t = useT();
+  const [mode, setMode] = useState<Mode>('xray');
   const tokens = useMemo(() => tokenize(qr, t), [qr, t]);
-  const [pinned, setPinned] = useState('c0');
-  const [hover, setHover] = useState<string | null>(null);
-  useEffect(() => setHover(null), [qr]);
-  const active = tokens.find((t) => t.key === (hover ?? pinned)) ?? tokens[2];
 
+  /** A cell under the X-ray. If it was picked with a button below, the whole piece is outlined. */
+  type Pick = { cell: number; token?: string };
+  const [pinned, setPinned] = useState<Pick | null>(null);
+  const [hover, setHover] = useState<Pick | null>(null);
+  useEffect(() => {
+    setPinned(null);
+    setHover(null);
+  }, [qr.size, qr.text]);
+  // The X-ray starts from the first letter.
+  const picked = hover ?? pinned ?? { cell: moduleOfDataBit(qr, 12), token: 'c0' };
+  const index = Math.min(picked.cell, qr.modules.length - 1);
+  const info = useMemo(() => describeModule(qr, index, t), [qr, index, t]);
+  const active = tokens.find((x) => (picked.token ? x.key === picked.token : x.parts.some((p) => p.includes(index))));
+  const others = useMemo(() => (picked.token && active ? active.parts.filter((p) => !p.includes(index)) : info.related.length ? [info.related] : []), [picked.token, active, info, index]);
+
+  /* --- build --- */
+  const clock = useMemo(() => new BuildClock(buildTimeline(qr)), [qr]);
+  const [built, setBuilt] = useState(false);
+  const lastNow = useRef(0);
+  useEffect(() => {
+    if (mode !== 'build') return;
+    if (reduced) clock.seek(clock.timeline.duration);
+    else clock.play();
+    const sync = () => setBuilt(clock.done);
+    sync();
+    return clock.subscribe(sync);
+  }, [mode, clock, reduced]);
+  const grid = useMemo(() => frameMatrix(qr.matrix, qr.size), [qr]);
+  const intact = useMemo(() => diagnose(qr, emptyDamage(qr.size)), [qr]);
+  const scan = useScan(grid, sideOf(qr.size));
+  const drawAssembly = useCallback<Draw>(
+    (ctx, w, h, dpr, now) => {
+      clock.tick(Math.min(0.05, Math.max(0, (now - lastNow.current) / 1000)));
+      lastNow.current = now;
+      ctx.fillStyle = WHITE;
+      ctx.fillRect(0, 0, w, h);
+      const g = geometry(w, h, qr.size, dpr);
+      if (clock.done) drawSymbol(ctx, g, qr, { xray: true, damage: emptyDamage(qr.size) });
+      else drawBuild(ctx, g, qr, clock.timeline, clock.t, true);
+    },
+    [qr, clock],
+  );
+
+  /* --- X-ray --- */
   const draw = useCallback<Draw>(
     (ctx, w, h, dpr, now) => {
       const { size, modules, path } = qr;
-      const g = geometry(w, h, size, dpr, 2.5);
+      const g = geometry(w, h, size, dpr, MARGIN);
       const center = (i: number): [number, number] => [g.ox + (modules[i].col + 0.5) * g.cell, g.oy + (modules[i].row + 0.5) * g.cell];
       ctx.fillStyle = WHITE;
       ctx.fillRect(0, 0, w, h);
@@ -163,76 +208,48 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
         ctx.restore();
       }
 
-      // The selected character.
+      // The selected piece: the cells of one byte with their bits, its other bytes in outline.
+      for (const part of others) {
+        for (const i of part) fillCell(ctx, g, modules[i].row, modules[i].col, mix(WHITE, info.color, modules[i].raw ? 0.6 : 0.18));
+        strokeGroup(ctx, g, size, part, INK, 1);
+      }
       ctx.font = `600 ${Math.round(g.cell * 0.66)}px "IBM Plex Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      for (const part of active.parts) {
-        for (const i of part) {
-          const m = modules[i];
-          fillCell(ctx, g, m.row, m.col, m.raw ? active.color : mix(WHITE, active.color, 0.18));
-          if (g.cell >= 9) {
-            ctx.fillStyle = m.raw ? WHITE : INK;
-            ctx.fillText(String(m.raw), g.ox + (m.col + 0.5) * g.cell, g.oy + (m.row + 0.54) * g.cell);
-          }
+      for (const i of info.group) {
+        const m = modules[i];
+        const bit = info.bits ? m.raw : m.value;
+        fillCell(ctx, g, m.row, m.col, bit ? info.color : mix(WHITE, info.color, 0.18));
+        if (info.bits && g.cell >= 9) {
+          ctx.fillStyle = bit ? WHITE : INK;
+          ctx.fillText(String(bit), g.ox + (m.col + 0.5) * g.cell, g.oy + (m.row + 0.54) * g.cell);
         }
-        strokeGroup(ctx, g, size, part, INK, Math.max(1.5, g.cell * 0.12));
       }
+      strokeGroup(ctx, g, size, info.group, INK, Math.max(1.5, g.cell * 0.12));
+      strokeGroup(ctx, g, size, [index], INK, Math.max(2.5, g.cell * 0.2));
     },
-    [qr, active, reduced],
+    [qr, info, others, index, reduced],
   );
 
-  const isChar = active.key.startsWith('c');
-  const owners = [...new Set(active.parts.flat().map((i) => qr.modules[i].byteIndex + 1))];
-
-  const n = qr.blocks.length;
-  let explain: string;
-  if (isChar && n > 1) {
-    explain = t(
-      `Длинный текст поделён на ${n} части, и их байты уложены вперемешку. Так одно пятно не съедает целое слово. Поэтому знак может оказаться разорван на куски.`,
-      `Long text is split into ${n} parts, and their bytes are shuffled together. That way one stain does not swallow a whole word. It also means a character can end up in pieces.`,
-    );
-  } else if (isChar) {
-    explain = t(
-      'Обычно знак занимает прямоугольник 2×4 клетки. Форма меняется там, где змейка разворачивается или обходит ориентир.',
-      'A character usually takes a 2×4 block of cells. The shape changes where the snake turns around or goes past a landmark.',
-    );
-  } else if (active.key === 'ec') {
-    explain = t(
-      'Запас занимает зелёную часть маршрута, сразу после текста. Букв в нём нет, только вычисленные числа. Зачем они нужны, показано в разделе 05.',
-      'The spare bytes take the green part of the route, right after the text. There are no letters in them, only calculated numbers. Section 05 shows what they are for.',
-    );
-  } else if (active.key === 'pad') {
-    explain = t(
-      'Текст короче, чем место под него. Остаток заполняют двумя чередующимися байтами, смысла в них нет.',
-      'The text is shorter than the space set aside for it. The rest is filled with two alternating bytes that mean nothing.',
-    );
-  } else {
-    explain = t(
-      'Служебная пометка: по ней сканер понимает, что именно он читает и где остановиться.',
-      'A service note: it tells the scanner what it is reading and where to stop.',
-    );
-  }
-  let deep: string;
-  if (isChar) {
-    deep = t(
-      `Заголовок занял 12 бит, поэтому каждая буква сдвинута на полбайта и лежит на стыке кодовых слов: здесь это ${owners.join(', ')}.`,
-      `The header took 12 bits, so every letter is shifted by half a byte and straddles codewords: here they are ${owners.join(', ')}.`,
-    );
-  } else if (active.key === 'ec') {
-    deep = t(
-      `Кодовые слова Рида — Соломона: ${active.parts.length} из ${qr.codewords.length}${n > 1 ? `, блоков ${n}` : ''}.`,
-      `Reed–Solomon codewords: ${active.parts.length} of ${qr.codewords.length}${n > 1 ? `, in ${n} blocks` : ''}.`,
-    );
-  } else if (active.key === 'pad') {
-    deep = t('Байты-заполнители: 0xEC и 0x11 по очереди.', 'Pad codewords: 0xEC and 0x11 in turn.');
-  } else if (active.key === 'mode') {
-    deep = t('Индикатор режима 0100: байтовый режим.', 'Mode indicator 0100: byte mode.');
-  } else if (active.key === 'len') {
-    deep = t('Счётчик символов. В байтовом режиме занимает 8 бит, а начиная с версии 10 — 16.', 'Character count. In byte mode it takes 8 bits, and 16 from version 10 up.');
-  } else {
-    deep = t('Терминатор 0000 на месте индикатора режима.', 'Terminator: 0000 where a mode indicator would be.');
-  }
+  const cellAt = (e: PointerEvent<HTMLCanvasElement>): number | null => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const g = geometry(box.width, box.height, qr.size, window.devicePixelRatio || 1, MARGIN);
+    const col = Math.floor((e.clientX - box.left - g.ox) / g.cell);
+    const row = Math.floor((e.clientY - box.top - g.oy) / g.cell);
+    return row >= 0 && col >= 0 && row < qr.size && col < qr.size ? row * qr.size + col : null;
+  };
+  const point = (e: PointerEvent<HTMLCanvasElement>) => {
+    const cell = cellAt(e);
+    setHover(cell === null ? null : { cell });
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const clamp = (v: number) => Math.min(qr.size - 1, Math.max(0, v));
+    setHover(null);
+    setPinned({ cell: clamp(Math.floor(index / qr.size) + step[0]) * qr.size + clamp((index % qr.size) + step[1]) });
+  };
 
   return (
     <Chapter
@@ -252,74 +269,80 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
       deep={
         <>
           {t(
-            'Внутри полосы бит ложится сначала вправо, потом влево, а вертикальную синхронизацию в столбце 6 змейка перешагивает целиком. Перед текстом идёт заголовок: 4 бита режима и 8 бит длины.',
-            'Within a strip a bit goes to the right cell first, then to the left one, and the snake skips the vertical timing pattern in column 6 entirely. A header comes before the text: 4 mode bits and 8 length bits.',
+            'Внутри полосы бит ложится сначала вправо, потом влево, а вертикальную синхронизацию в столбце 6 змейка перешагивает целиком. Байт обычно занимает 2×4 модуля, а на поворотах и у ориентиров его форма меняется. Перед текстом идёт заголовок: 4 бита режима и 8 бит длины.',
+            'Within a strip a bit goes to the right cell first, then to the left one, and the snake skips the vertical timing pattern in column 6 entirely. A byte usually takes 2×4 modules; its shape changes at the turns and by the landmarks. A header comes before the text: 4 mode bits and 8 length bits.',
           )}
           <Cite id="placement" /><Cite id="encoding" />
         </>
       }
-      aside={
-        <div>
-          <h3 className="text-[20px] leading-tight font-semibold">{active.title}</h3>
-          <div className="mt-3 grid gap-3">
-            {active.parts.slice(0, 4).map((part, k) => (
-              <div key={k}>
-                <div className="grid border border-ink bg-white font-mono text-[18px]" style={{ gridTemplateColumns: `repeat(${part.length}, minmax(0, 1fr))`, maxWidth: part.length * 48 }}>
-                  {part.map((i, b) => (
-                    <span
-                      key={i}
-                      className="border-l border-rule py-1.5 text-center first:border-l-0"
-                      style={qr.modules[i].raw ? { background: active.color, color: WHITE } : undefined}
-                      title={t(`разряд ${part.length - 1 - b}`, `bit ${part.length - 1 - b}`)}
-                    >
-                      {qr.modules[i].raw}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-1 font-mono text-[14px] text-muted">
-                  {part.length === 8 ? t(`это число ${byteOf(qr, part)}`, `the number ${byteOf(qr, part)}`) : t('4 бита', '4 bits')}
-                  <Term className="ml-3">{part.length === 8 && `${hex(byteOf(qr, part))}, `}{t('шаги', 'steps')} {steps(qr, part, t)}</Term>
-                </p>
-              </div>
-            ))}
-            {active.parts.length > 4 && <p className="font-mono text-[14px] text-muted">{t('и ещё', 'and')} {bytes(active.parts.length - 4, t)}{t('', ' more')}</p>}
-          </div>
-          <p className="mt-4 text-[16px] leading-relaxed">
-            {explain}
-          </p>
-          <EngNote className="mt-4">{deep}</EngNote>
-          <BlockXor qr={qr} cells={active.parts.length > 2 ? active.parts[0] : active.parts.flat()} color={active.color} />
-        </div>
-      }
+      aside={mode === 'build' ? <BuildPanel qr={qr} clock={clock} /> : <InspectorPanel qr={qr} index={index} info={info} />}
     >
-      <Canvas
-        draw={draw}
-        animate
-        label={t(`Маршрут змейки по матрице ${qr.size}×${qr.size}, выделено: ${active.title}`, `Route of the snake across the ${qr.size}×${qr.size} grid, highlighted: ${active.title}`)}
-        className="mx-auto block aspect-square w-full max-w-[max(20rem,min(48rem,calc(100svh-13.5rem)))] border border-rule bg-white"
+      <Segmented
+        label={t('Режим', 'Mode')}
+        value={mode}
+        onChange={(m) => { setMode(m); setHover(null); }}
+        options={[
+          { value: 'xray', label: modeLabel(t('Рентген', 'X-ray'), t('что значит каждая клетка', 'what each cell means')) },
+          { value: 'build', label: modeLabel(t('Собери по шагам', 'Build it'), t('как код появляется на свет', 'how the code comes together')) },
+        ]}
       />
+      {/* Two canvases: each mode has its own size of the margin and its own keyboard. */}
+      {mode === 'build' ? (
+        <Canvas
+          key="build"
+          draw={drawAssembly}
+          animate
+          label={t(`Сборка QR-кода с текстом «${qr.text}»`, `Building a QR code with the text “${qr.text}”`)}
+          className={STAGE}
+        />
+      ) : (
+        <Canvas
+          key="xray"
+          draw={draw}
+          animate
+          tabIndex={0}
+          onKeyDown={onKey}
+          onPointerMove={(e) => e.pointerType === 'mouse' && point(e)}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(null)}
+          onClick={(e) => {
+            const cell = cellAt(e as unknown as PointerEvent<HTMLCanvasElement>);
+            if (cell !== null) { setPinned({ cell }); setHover(null); }
+          }}
+          label={t(`Маршрут змейки по матрице ${qr.size}×${qr.size}, выделено: ${info.title}`, `Route of the snake across the ${qr.size}×${qr.size} grid, highlighted: ${info.title}`)}
+          className={`${STAGE} cursor-crosshair`}
+        />
+      )}
 
-      <div className="mt-4 flex max-h-52 flex-wrap gap-1 overflow-y-auto" onPointerLeave={() => setHover(null)} role="group" aria-label={t('Закодированные символы', 'Encoded characters')}>
-        {tokens.map((t) => {
-          const on = t === active;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              aria-pressed={t.key === pinned}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(t.key)}
-              onFocus={() => setHover(t.key)}
-              onBlur={() => setHover(null)}
-              onClick={() => { setPinned(t.key); setHover(null); }}
-              className="grid min-h-14 min-w-10 content-center justify-items-center border px-2 py-1 leading-tight"
-              style={{ borderColor: t.color, background: on ? t.color : WHITE, color: on ? WHITE : INK }}
-            >
-              <span className={t.wide ? 'text-[15px]' : 'font-mono text-[20px] font-medium'}>{t.face}</span>
-              <span className="font-mono text-[13px] opacity-80">{t.sub || t.parts.map((p) => byteOf(qr, p)).join(' ')}</span>
-            </button>
-          );
-        })}
-      </div>
+      {mode === 'build' ? (
+        <div className="mt-3"><ScanStatus scan={scan} expected={qr.text} info={intact} pending={!built} /></div>
+      ) : (
+        <>
+          <p className="mt-3 text-[14px] leading-snug text-muted">{t('Выбери любую клетку в коде или кусок сообщения:', 'Pick any cell in the code or a piece of the message:')}</p>
+          <div className="mt-2 flex max-h-52 flex-wrap gap-1 overflow-y-auto" onPointerLeave={() => setHover(null)} role="group" aria-label={t('Закодированные символы', 'Encoded characters')}>
+            {tokens.map((x) => {
+              const on = x === active;
+              const pick = { cell: x.parts[0][0], token: x.key };
+              return (
+                <button
+                  key={x.key}
+                  type="button"
+                  aria-pressed={on}
+                  title={x.title}
+                  onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(pick)}
+                  onFocus={(e) => e.currentTarget.matches(':focus-visible') && setHover(pick)}
+                  onBlur={() => setHover(null)}
+                  onClick={() => { setPinned(pick); setHover(null); }}
+                  className="grid min-h-14 min-w-10 content-center justify-items-center border px-2 py-1 leading-tight"
+                  style={{ borderColor: x.color, background: on ? x.color : WHITE, color: on ? WHITE : INK }}
+                >
+                  <span className={x.wide ? 'text-[15px]' : 'font-mono text-[20px] font-medium'}>{x.face}</span>
+                  <span className="font-mono text-[13px] opacity-80">{x.sub || x.parts.map((p) => byteOf(qr, p)).join(' ')}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
     </Chapter>
   );
 }

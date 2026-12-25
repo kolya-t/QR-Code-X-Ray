@@ -4,21 +4,10 @@ import { DAMAGE } from '../../lib/palette';
 import { pick, useT, type Text } from '../../lib/lang';
 import { bytes, cells, plural } from '../../lib/words';
 import { EngNote } from '../Engineering';
-import { Button, Segmented } from '../ui';
+import { Segmented } from '../ui';
 
 export type Brush = 'white' | 'black' | 'invert';
 export const BRUSH_OP: Record<Brush, Op> = { white: Op.White, black: Op.Black, invert: Op.Invert };
-
-interface Props {
-  qr: QrCode;
-  brush: Brush;
-  onBrush: (b: Brush) => void;
-  brushSize: number;
-  onBrushSize: (n: number) => void;
-  onUndo: () => void;
-  canUndo: boolean;
-  info: Diagnosis;
-}
 
 const BRUSHES: { value: Brush; label: Text }[] = [
   { value: 'white', label: { ru: 'Белый ластик', en: 'White eraser' } },
@@ -26,8 +15,35 @@ const BRUSHES: { value: Brush; label: Text }[] = [
   { value: 'invert', label: { ru: 'Инверсия битов', en: 'Flip bits' } },
 ];
 
-export function BreakPanel(p: Props) {
-  const { info, qr } = p;
+interface BrushProps {
+  brush: Brush;
+  onBrush: (b: Brush) => void;
+  size: number;
+  onSize: (n: number) => void;
+}
+
+export function BrushBar({ brush, onBrush, size, onSize }: BrushProps) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <Segmented
+        label={t('Кисть', 'Brush')}
+        value={brush}
+        onChange={onBrush}
+        options={BRUSHES.map((b) => ({ value: b.value, label: pick(t, b.label) }))}
+        className="flex-1 basis-72"
+      />
+      <label className="grid flex-1 basis-56 grid-cols-[auto_1fr_auto] items-center gap-3 text-[14px]">
+        {t('Размер', 'Size')}
+        <input type="range" className="slider" min={1} max={7} step={1} value={size} aria-label={t('Размер кисти', 'Brush size')} onChange={(e) => onSize(Number(e.target.value))} />
+        <span className="w-[4.5rem] text-right font-mono">{cells(size, t)}</span>
+      </label>
+    </div>
+  );
+}
+
+/** How many bytes are damaged and how many the spare can fix. */
+export function DamageMeter({ qr, info }: { qr: QrCode; info: Diagnosis }) {
   const t = useT();
   const blocks = qr.blocks.length;
   const worst = Math.max(...info.perBlock.map((b) => b.limit * 1.6), ...info.perBlock.map((b) => b.bad));
@@ -49,23 +65,7 @@ export function BreakPanel(p: Props) {
 
   return (
     <div>
-      <Segmented
-        label={t('Кисть', 'Brush')}
-        value={p.brush}
-        onChange={p.onBrush}
-        options={BRUSHES.map((b) => ({ value: b.value, label: pick(t, b.label) }))}
-        className="[&_button]:min-h-12"
-      />
-      <label className="mt-3 grid grid-cols-[auto_1fr_auto] items-center gap-3 text-[14px]">
-        {t('Размер кисти', 'Brush size')}
-        <input type="range" className="slider" min={1} max={7} step={1} value={p.brushSize} onChange={(e) => p.onBrushSize(Number(e.target.value))} />
-        <span className="w-[5.5rem] text-right font-mono">{cells(p.brushSize, t)}</span>
-      </label>
-      <Button onClick={p.onUndo} disabled={!p.canUndo} className="mt-2 w-full">{t('Отменить последнее действие', 'Undo the last step')}</Button>
-
-      <h3 className="mt-5 text-[15px] font-semibold">
-        {t('Сколько байт испорчено', 'How many bytes are damaged')}
-      </h3>
+      <h4 className="text-[15px] font-semibold">{t('Сколько байт испорчено', 'How many bytes are damaged')}</h4>
       <div className="mt-2 grid gap-2.5">
         {info.perBlock.map((b, i) => (
           <div key={i}>
