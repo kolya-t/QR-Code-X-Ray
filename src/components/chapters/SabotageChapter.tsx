@@ -8,6 +8,7 @@ import {
   type DamageLayer,
 } from '../../qr/damage';
 import { EC_LEVELS, encodeQr, pickVersion, utf8, type EcLevel, type QrCode } from '../../qr/encoder';
+import { useScanner } from '../../lib/scanner';
 import { scanGrid } from '../../qr/scan';
 import { ScanStatus } from '../ScanStatus';
 import { useDetail } from '../../lib/detail';
@@ -117,16 +118,17 @@ export function SabotageChapter({ text }: { text: string }) {
   const info = useMemo(() => diagnose(qr, layer), [qr, layer]);
   const scan = useScan(grid, sideOf(qr.size));
 
+  const ready = useScanner() === 'ready';
   // Протокол: результат каждой опробованной атаки для текущего образца.
   const verdicts = useMemo(() => {
     const out = new Map<AttackId, boolean>();
     for (const a of ATTACKS) {
-      if (!tried.has(a.id)) continue;
+      if (!ready || !tried.has(a.id)) continue;
       const d = a.apply(qr);
       out.set(a.id, scanGrid(applyDamage(frameMatrix(qr.matrix, qr.size), d), d.side) === text);
     }
     return out;
-  }, [qr, tried, text]);
+  }, [qr, tried, text, ready]);
 
   const run = (id: AttackId) => {
     setCurrent(id);

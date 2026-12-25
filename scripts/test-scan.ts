@@ -1,5 +1,5 @@
 /**
- * Автотест сканируемости: матрица → RGBA-буфер → jsQR → строго исходная строка.
+ * Автотест сканируемости: матрица → кадр → ZXing → строго исходная строка.
  * Декодер получает только пиксели. Любое расхождение завершает процесс с кодом 1.
  */
 import { byteCapacity, EC_LEVELS, encodeQr, utf8, type QrCode } from '../src/qr/encoder';
@@ -7,7 +7,10 @@ import {
   applyDamage, cutCenter, diagnose, emptyDamage, fillQuietZone, frameMatrix, Op, paintFinder,
   paintDisc, sideOf, stampLogo, wipeFormat, type DamageLayer,
 } from '../src/qr/damage';
-import { scanGrid, SHOTS, type Shot } from '../src/qr/scan';
+import './load-scanner';
+import { DM_SIZE, encodeDataMatrix } from '../src/qr/dataMatrix';
+import { checkDigit, encodeEan13 } from '../src/qr/ean13';
+import { scanGrid, scanOther, type Shot } from '../src/qr/scan';
 
 let passed = 0;
 const failures: string[] = [];
@@ -24,8 +27,8 @@ const group = (title: string, body: () => void) => {
     `  ${bad ? '✗' : '✓'} ${title}: ${passed - before[0]} из ${passed - before[0] + bad} (${Math.round(performance.now() - t0)} мс)`,
   );
 };
-const scan = (qr: QrCode, d: DamageLayer = emptyDamage(qr.size), shots?: readonly Shot[]) =>
-  scanGrid(applyDamage(frameMatrix(qr.matrix, qr.size), d), sideOf(qr.size), shots);
+const scan = (qr: QrCode, d: DamageLayer = emptyDamage(qr.size), shot?: Shot) =>
+  scanGrid(applyDamage(frameMatrix(qr.matrix, qr.size), d), sideOf(qr.size), shot);
 
 const TEXTS: Record<string, string> = {
   латиница: 'HELLO QR',
@@ -38,16 +41,16 @@ const TEXTS: Record<string, string> = {
   'много нулей': '@@@@@@@@@@@@@@@@@@@@@@@@@@',
 };
 
-console.log('Сканируемость через jsQR');
+console.log('Сканируемость через ZXing');
 
 group('8 строк × L/M/Q/H × 8 масок и автовыбор', () => {
   for (const [name, text] of Object.entries(TEXTS)) {
     for (const level of EC_LEVELS) {
       for (const mask of [undefined, 0, 1, 2, 3, 4, 5, 6, 7]) {
         const qr = encodeQr(text, level, { mask });
-        // Чистый код обязан читаться с первого же кадра, в любом масштабе и повороте.
-        for (const shot of [...SHOTS, { scale: 8, turned: false }]) {
-          expect(`${name}, ${level}, маска ${mask ?? 'авто'}, ×${shot.scale}${shot.turned ? ' повёрнут' : ''}`, scan(qr, undefined, [shot]), text);
+        // Чистый код обязан читаться в любом масштабе и повороте.
+        for (const shot of [{ scale: 4, turned: false }, { scale: 4, turned: true }, { scale: 3, turned: false }, { scale: 8, turned: true }]) {
+          expect(`${name}, ${level}, маска ${mask ?? 'авто'}, ×${shot.scale}${shot.turned ? ' повёрнут' : ''}`, scan(qr, undefined, shot), text);
         }
       }
     }
@@ -139,6 +142,32 @@ group('600 случайных мазков: порча одних данных �
     const { causes } = diagnose(qr, d);
     if (causes.length === 0) expect(`мазок #${i}: причин нет, код обязан читаться`, reads, true);
     if (!reads) expect(`мазок #${i}: отказ объяснён`, causes.length > 0, true);
+  }
+});
+
+group('Штрихкод EAN-13 и Data Matrix из раздела 01 читает тот же сканер', () => {
+  /** Рисунок → кадр в оттенках серого с белым полем: cols клеток в строке, height строк на клетку. */
+  const frame = (dark: boolean[], cols: number, scale: number, height: number) => {
+    const quiet = 11;
+    const rows = dark.length / cols;
+    const w = (cols + quiet * 2) * scale;
+    const h = (rows * height + quiet * 2) * scale;
+    const gray = new Uint8Array(w * h).fill(255);
+    for (let y = quiet * scale; y < h - quiet * scale; y++) {
+      const r = Math.floor((y / scale - quiet) / height);
+      for (let x = quiet * scale; x < w - quiet * scale; x++) if (dark[r * cols + Math.floor(x / scale) - quiet]) gray[y * w + x] = 0;
+    }
+    return { gray, w };
+  };
+  for (let i = 0; i < 40; i++) {
+    const twelve = i ? Array.from({ length: 12 }, () => Math.floor(rnd() * 10)) : [4, 6, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const code = [...twelve, checkDigit(twelve)];
+    const text = code.join('');
+    const bars = encodeEan13(code).map((b) => b.dark);
+    const ean = frame(bars, bars.length, 3, 30);
+    expect(`EAN-13 ${text}`, scanOther('EAN-13', ean.gray, ean.w), text);
+    const dm = frame(encodeDataMatrix(text).map((c) => c.dark), DM_SIZE, 5, 1);
+    expect(`Data Matrix ${text}`, scanOther('DataMatrix', dm.gray, dm.w), text);
   }
 });
 

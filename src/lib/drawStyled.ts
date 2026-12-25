@@ -119,7 +119,7 @@ export function drawStyled(ctx: CanvasRenderingContext2D, qr: QrCode, style: QrS
   }
 }
 
-/** Яркость по WCAG: та же доля красного, зелёного и синего, с которой цвет видит сканер. */
+/** Яркость цвета по WCAG. */
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const v = parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -161,7 +161,7 @@ function roughen(img: ImageData, seed: number) {
   }
 }
 
-/** Кадры для сканера: прямой и повёрнутый, как в scan.ts, но уже с дефектами съёмки. */
+/** Три кадра с дефектами съёмки: камера тоже смотрит не один раз и не под одним углом. */
 export function photograph(qr: QrCode, style: QrStyle): ImageData[] {
   const side = (qr.size + QUIET_ZONE * 2) * PX;
   const canvas = document.createElement('canvas');

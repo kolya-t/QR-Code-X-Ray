@@ -9,6 +9,7 @@ import { WHITE } from '../../lib/palette';
 import { bytes, en, plural } from '../../lib/words';
 import { frameMatrix, sideOf } from '../../qr/damage';
 import { EC_LEVELS, utf8, type EcLevel } from '../../qr/encoder';
+import { useScanner } from '../../lib/scanner';
 import { scanGrid } from '../../qr/scan';
 import { Button, Segmented } from '../ui';
 import { Chapter } from './Chapter';
@@ -297,6 +298,7 @@ function WholeGame() {
   const grid = useMemo(() => gameGrid(id), [id]);
   const side = sideOf(size);
 
+  const ready = useScanner() === 'ready';
   const draw = useCallback<Draw>(
     (ctx, w, h, dpr) => {
       ctx.fillStyle = WHITE;
@@ -339,7 +341,7 @@ function WholeGame() {
             )}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Button strong onClick={() => setProgram(program ? null : (scanGrid(grid, side) ?? false))}>
+            <Button strong disabled={!ready} onClick={() => setProgram(program ? null : (scanGrid(grid, side) ?? false))}>
               {program ? t('Закрыть игру', 'Close the game') : t('Прочитать код и запустить', 'Read the code and play')}
             </Button>
             <p role="status" className={`min-h-[1.4em] text-[15px] leading-snug ${program === false ? 'text-damage' : ''}`}>

@@ -16,6 +16,6 @@ export const TRANSLATE: Record<Lang, Translate> = {
   en: (_, en) => en,
 };
 
-export const LangContext = createContext<Lang>('ru');
+export const LangContext = createContext<Lang>('en');
 export const useT = (): Translate => TRANSLATE[useContext(LangContext)];
 export const pick = (t: Translate, text: Text) => t(text.ru, text.en);

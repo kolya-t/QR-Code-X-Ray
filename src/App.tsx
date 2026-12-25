@@ -16,7 +16,7 @@ import { useSessionState } from './lib/session';
 import { EC_LEVELS, encodeQr, QrCapacityError, type EcLevel, type QrCode } from './qr/encoder';
 
 export function App() {
-  const [lang, setLang] = useSessionState<Lang>('qr-xray:lang', 'ru', (v) => v === 'ru' || v === 'en');
+  const [lang, setLang] = useSessionState<Lang>('qr-xray:language', 'en', (v) => v === 'ru' || v === 'en');
   const t = TRANSLATE[lang];
   const title = t('Рентген QR-кода', 'QR Code X-Ray');
   useEffect(() => {
@@ -83,8 +83,8 @@ export function App() {
         <footer className="mt-20 border-t border-ink pt-4 text-[14px] leading-snug text-muted">
           <p className="max-w-[75ch]">
             {t(
-              'Коды построены по стандарту ISO/IEC 18004. Проверяет их настоящий сканер, библиотека jsQR: она видит только картинку. Всё считается в браузере, текст никуда не отправляется.',
-              'The codes follow the ISO/IEC 18004 standard. They are checked by a real scanner, the jsQR library, which sees only the picture. Everything runs in your browser, and your text is never sent anywhere.',
+              'Коды построены по стандарту ISO/IEC 18004. Проверяет их настоящий сканер, библиотека ZXing: она видит только картинку. Всё считается в браузере, текст никуда не отправляется.',
+              'The codes follow the ISO/IEC 18004 standard. They are checked by a real scanner, the ZXing library, which sees only the picture. Everything runs in your browser, and your text is never sent anywhere.',
             )}
           </p>
         </footer>

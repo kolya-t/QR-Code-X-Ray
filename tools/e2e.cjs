@@ -1,14 +1,19 @@
-// Сквозная проверка: снимаем пиксели холста со страницы и читаем их jsQR.
+// Сквозная проверка: снимаем пиксели холста со страницы и читаем их сканером ZXing.
 const { chromium } = require('playwright');
-const jsQR = require('jsqr').default || require('jsqr');
+const { readBarcodes, prepareZXingModule } = require('zxing-wasm/reader');
+const file = require('fs').readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm'));
+prepareZXingModule({ overrides: { wasmBinary: file.buffer.slice(file.byteOffset, file.byteOffset + file.length) } });
+const decode = async (data, width, height) => { const [r] = await readBarcodes({ data, width, height }, { formats: ['QRCode'], maxNumberOfSymbols: 1 }); return r && r.isValid ? Buffer.from(r.bytes).toString('utf8') : null; };
 const grab = p => p.evaluate(()=>{const src=document.querySelector('canvas');const c=document.createElement('canvas');c.width=c.height=Math.min(src.width,640);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);const d=c.getContext('2d').getImageData(0,0,c.width,c.height);return {w:c.width,h:c.height,b:btoa(Array.from(new Uint8Array(d.data.buffer),x=>String.fromCharCode(x)).join(''))}});
-const read = async p => {const {w,h,b}=await grab(p);const r=jsQR(new Uint8ClampedArray(Buffer.from(b,'base64')),w,h);return r&&r.data};
+const read = async p => {const {w,h,b}=await grab(p);return decode(new Uint8ClampedArray(Buffer.from(b,'base64')),w,h)};
 const status = p => p.locator('[role=status]').first().innerText().then(t=>t.replace(/\n+/g,' | '));
 (async()=>{
  const b = await chromium.launch(); let bad=0; const ok=(n,c,x='')=>{ if(!c)bad++; console.log(c?'ok  ':'FAIL',n,x); };
  await Promise.all([1,1.25,2].map(async dpr=>{
   const ctx=await b.newContext({viewport:{width:1366,height:768},deviceScaleFactor:dpr}); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   await p.goto('http://localhost:4173/'); await p.waitForTimeout(500);
+  ok(`dpr${dpr} открывается на английском`,(await p.evaluate(()=>document.documentElement.lang+document.title))==='enQR Code X-Ray');
+  await p.getByRole('button',{name:'Русский'}).click(); await p.reload(); await p.waitForTimeout(500); ok(`dpr${dpr} выбор языка пережил перезагрузку`,(await p.evaluate(()=>document.documentElement.lang))==='ru');
   { const s0=await status(p); ok(`dpr${dpr} открывается целым и читается`,s0.startsWith('ЧИТАЕТСЯ')&&s0.includes(': 0 из 14')&&(await read(p))==='HELLO QR',s0);
    await p.getByRole('button',{name:'Стереть середину'}).click(); await p.waitForTimeout(120); const s1=await status(p); ok(`dpr${dpr} стёртая середина читается`,s1.startsWith('ЧИТАЕТСЯ')&&s1.includes(': 8 из 14')&&(await p.getByRole('button',{name:'Стереть середину'}).count())===0,s1);
    await p.locator('#stand').getByRole('button',{name:'Вернуть целый код'}).click(); await p.waitForTimeout(120); ok(`dpr${dpr} код снова целый`,(await status(p)).includes(': 0 из 14')); }
@@ -61,7 +66,7 @@ const status = p => p.locator('[role=status]').first().innerText().then(t=>t.rep
   // навигация
   const nav=p.getByRole('navigation'); const nv=[]; for(const id of ['stand','barcode','letters','snake','masks','reed-solomon','sabotage','style','limits']){ await nav.locator(`a[href="#${id}"]`).click(); await p.evaluate(()=>new Promise(r=>{let y=-1,n=0;const f=()=>{n=scrollY===y?n+1:0;y=scrollY;n>6?r():requestAnimationFrame(f)};requestAnimationFrame(f)})); const o=await p.evaluate(i=>({top:Math.round(document.getElementById(i).getBoundingClientRect().top),cur:document.querySelector('nav [aria-current]').getAttribute('href')}),id); if(!(o.top>=44&&o.top<120&&o.cur==='#'+id)) nv.push(id+JSON.stringify(o)); } ok(`dpr${dpr} навигация`,nv.length===0,nv.join());
   // английский: ни одной русской буквы, выбор переживает перезагрузку
-  await p.getByRole('button',{name:'English'}).click(); await p.reload(); await p.waitForTimeout(400);
+  await p.getByRole('button',{name:'English'}).click(); await p.waitForTimeout(200);
   const cyr=()=>p.evaluate(()=>{const out=[];const re=/[а-яё]/i;const seen=(s,w)=>{if(s&&re.test(s))out.push(w+': '+s.trim().slice(0,60))};const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode())if(!['SCRIPT','STYLE'].includes(w.currentNode.parentElement.tagName))seen(w.currentNode.data,'text');for(const e of document.querySelectorAll('*'))for(const a of ['aria-label','title','placeholder','alt','aria-description'])if(e.getAttribute(a)!=='Русский')seen(e.getAttribute(a),a);seen(document.title,'title');return out});
   let left=[]; for(const on of [false,true]){ for(const c of await p.getByLabel('Engineering details').all()) await c.setChecked(on); for(const m of [/Break it/,/X-ray/,/Build it/]){ await p.locator('#stand').getByRole('radio',{name:m}).click(); await p.waitForTimeout(150); left.push(...await cyr()); } }
   ok(`dpr${dpr} английский без русских букв`,left.length===0&&(await p.evaluate(()=>document.documentElement.lang))==='en',[...new Set(left)].slice(0,8).join(' | '));
@@ -70,7 +75,7 @@ const status = p => p.locator('[role=status]').first().innerText().then(t=>t.rep
  }));
 
  // плавность: версия 6, непрерывный мазок и сборка
- { const p=await b.newPage({viewport:{width:1440,height:900}}); await p.goto('http://localhost:4173/'); await p.fill('#message','Съешь ещё этих мягких французс'.slice(0,29)); await p.waitForTimeout(300);
+ { const p=await b.newPage({viewport:{width:1440,height:900}}); await p.goto('http://localhost:4173/'); await p.getByRole('button',{name:'Русский'}).click(); await p.fill('#message','Съешь ещё этих мягких французс'.slice(0,29)); await p.waitForTimeout(300);
   const fps=()=>p.evaluate(()=>new Promise(r=>{const d=[];let l=performance.now();const t0=l;const f=n=>{const now=performance.now();d.push(now-l);l=now;now-t0<2000?requestAnimationFrame(f):r({fps:Math.round(d.length/2),p95:+d.sort((a,b)=>a-b)[Math.floor(d.length*.95)].toFixed(1)})};requestAnimationFrame(f)}));
   await p.getByRole('radio',{name:/Собери/}).click(); await p.waitForTimeout(2800); console.log('сборка V6',await fps());
   await p.getByRole('radio',{name:/Сломай/}).click(); await p.locator('canvas').first().evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'})); const bx=await p.locator('canvas').first().boundingBox(); await p.mouse.move(bx.x+200,bx.y+200); await p.mouse.down();

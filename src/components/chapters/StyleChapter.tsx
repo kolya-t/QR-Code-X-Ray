@@ -3,6 +3,7 @@ import { Canvas, type Draw } from '../../lib/Canvas';
 import { geometry } from '../../lib/drawQr';
 import { contrast, drawStyled, loadLogo, logoCells, logoLayer, photograph, type QrStyle, type Shape } from '../../lib/drawStyled';
 import { pick, useT, type Text } from '../../lib/lang';
+import { useScanner } from '../../lib/scanner';
 import type { ScanResult } from '../../lib/useScan';
 import { diagnose } from '../../qr/damage';
 import { EC_LEVELS, encodeQr, pickVersion, utf8, type EcLevel } from '../../qr/encoder';
@@ -20,9 +21,9 @@ const COLORS: { name: Text; dark: string; light: string }[] = [
 ];
 
 const REASONS = {
-  inverted: {
-    ru: 'Клетки светлее фона, а этот сканер ждёт тёмные клетки на светлом. Некоторые телефоны справятся, но не все.',
-    en: 'The cells are lighter than the background, and this scanner expects dark on light. Some phones will manage, but not all of them.',
+  negative: {
+    ru: 'Клетки светлее фона, и сканер прочитал код как негатив. Так умеют не все, поэтому для печати лучше тёмное на светлом.',
+    en: 'The cells are lighter than the background, so the scanner read the code as a negative. Not every scanner can, so dark on light is safer in print.',
   },
   faint: {
     ru: 'Клетки почти сливаются с фоном: разница в яркости слишком мала.',
@@ -59,20 +60,24 @@ export function StyleChapter({ text }: { text: string }) {
   const style = useMemo<QrStyle>(() => ({ shape, solidEyes, dark, light, logo, image }), [shape, solidEyes, dark, light, logo, image]);
   const info = useMemo(() => diagnose(qr, logoLayer(qr.size, logo)), [qr, logo]);
 
+  const ratio = contrast(dark, light);
+  const negative = ratio < 1;
+  const ready = useScanner() === 'ready';
   const [scan, setScan] = useState<ScanResult | null>(null);
   useEffect(() => {
+    if (!ready) return;
     // Кадр собирается не чаще раза за перерисовку: ползунок не должен дёргаться.
     const id = requestAnimationFrame(() => {
       const start = performance.now();
       let found: string | null = null;
       for (const frame of photograph(qr, style)) {
-        found = scanFrame(frame.data, frame.width);
+        found = scanFrame(frame.data, frame.width, negative);
         if (found === qr.text) break;
       }
       setScan({ text: found, ms: performance.now() - start });
     });
     return () => cancelAnimationFrame(id);
-  }, [qr, style]);
+  }, [qr, style, ready, negative]);
 
   const draw = useCallback<Draw>(
     (ctx, w, h, dpr) => {
@@ -97,10 +102,9 @@ export function StyleChapter({ text }: { text: string }) {
     }
   };
 
-  const ratio = contrast(dark, light);
   const shown = Math.max(ratio, 1 / ratio).toFixed(1);
   const over = info.perBlock.some((b) => b.bad > b.limit);
-  const reason = ratio < 1 ? REASONS.inverted : over ? undefined : ratio < 2 ? REASONS.faint : !solidEyes && shape !== 'square' ? REASONS.eyes : shape === 'dot' ? REASONS.dots : undefined;
+  const reason = over ? undefined : Math.max(ratio, 1 / ratio) < 2 ? REASONS.faint : !solidEyes && shape !== 'square' ? REASONS.eyes : shape === 'dot' ? REASONS.dots : undefined;
   const area = Math.round((logo * logo * 100) / qr.size ** 2);
 
   return (
@@ -114,8 +118,8 @@ export function StyleChapter({ text }: { text: string }) {
         'You can recolor a code, round it off and put a logo in the middle. The scanner cares about three things: the cells are clearly darker than the background, the corner eyes are whole, and the logo hides no more than the spare bytes can bring back. Pick a look and see whether it still scans.',
       )}
       deep={t(
-        'jsQR переводит цвет в яркость (0,21 R + 0,72 G + 0,07 B), считает порог отдельно для участков 8×8 пикселей и смотрит на центр каждого модуля. Поэтому круги почти не мешают, а оттенок сам по себе ничего не значит. Перед проверкой картинка здесь размывается, получает шум и неровный свет, как снимок камеры.',
-        'jsQR turns color into brightness (0.21 R + 0.72 G + 0.07 B), sets a separate threshold for each 8×8 pixel region and samples the center of every module. That is why circles hardly matter and hue alone means nothing. Before the check, the picture here is blurred and given noise and uneven light, like a camera shot.',
+        'Сканер ZXing получает яркость (0,30 R + 0,59 G + 0,11 B), считает порог отдельно для каждого небольшого участка и смотрит на центр каждого модуля. Поэтому круги почти не мешают, а оттенок сам по себе ничего не значит. Перед проверкой картинка здесь размывается, получает шум и неровный свет, как снимок камеры.',
+        'The ZXing scanner receives brightness (0.30 R + 0.59 G + 0.11 B), sets a separate threshold for each small region and samples the center of every module. That is why circles hardly matter and hue alone means nothing. Before the check, the picture here is blurred and given noise and uneven light, like a camera shot.',
       )}
     >
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
@@ -126,7 +130,7 @@ export function StyleChapter({ text }: { text: string }) {
             label={t('Оформленный QR-код', 'Styled QR code')}
             className="mx-auto block aspect-square w-full border border-rule lg:max-w-[max(20rem,min(40rem,calc(100svh-18rem)))]"
           />
-          <ScanStatus scan={scan} expected={text} info={info} reason={reason} />
+          <ScanStatus scan={scan} expected={text} info={info} reason={reason} note={negative ? REASONS.negative : undefined} />
         </div>
         <div className="grid content-start gap-5">
           <Row title={t('Форма клеток', 'Cell shape')}>
@@ -197,8 +201,8 @@ export function StyleChapter({ text }: { text: string }) {
           </Row>
           <p className="max-w-[62ch] text-[14px] leading-snug text-muted">
             {t(
-              'Телефоны разбирают плохие картинки лучше этого сканера: твой может прочитать и то, что здесь отмечено как «не читается». Наведи камеру и сравни.',
-              'Phones cope with poor pictures better than this scanner does: yours may read a code that is marked here as unreadable. Point the camera at it and compare.',
+              'В каждом телефоне свой сканер, и твой может ответить иначе. Наведи камеру и сравни.',
+              'Every phone has its own scanner, and yours may disagree. Point the camera at the code and compare.',
             )}
           </p>
         </div>

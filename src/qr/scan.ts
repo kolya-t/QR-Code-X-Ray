@@ -1,50 +1,53 @@
 /**
- * Настоящий декодер jsQR поверх матрицы модулей. Одна и та же функция
- * используется в тестах и в интерфейсе: сканер видит только пиксели
+ * Настоящий сканер ZXing-C++ (пакет zxing-wasm) поверх картинки. Одна и та же
+ * функция работает в тестах и в интерфейсе: сканер видит только пиксели
  * и ничего не знает о том, как код был построен.
  */
-import * as jsQRModule from 'jsqr';
-import type { QRCode } from 'jsqr';
+import { prepareZXingModule, type ZXingReaderModule } from 'zxing-wasm/reader';
 
-type Decoder = (
-  data: Uint8ClampedArray,
-  width: number,
-  height: number,
-  options?: { inversionAttempts?: 'dontInvert' | 'onlyInvert' | 'attemptBoth' | 'invertFirst' },
-) => QRCode | null;
+type Options = Parameters<ZXingReaderModule['readBarcodesFromPixmap']>[3];
 
-/** jsqr — UMD-пакет: Vite и Node раскладывают его default-экспорт по-разному. */
-const jsQR = ((): Decoder => {
-  let m: unknown = jsQRModule;
-  while (typeof m !== 'function') m = (m as { default: unknown }).default;
-  return m as Decoder;
-})();
+/** Числа — номера вариантов в ZXing: 0 — порог по участкам, автоматическая кодировка, обычный текст. */
+const OPTIONS: Options = {
+  formats: 'QRCode',
+  tryHarder: true,
+  tryRotate: true,
+  tryInvert: false,
+  tryDownscale: true,
+  tryDenoise: false,
+  binarizer: 0,
+  isPure: false,
+  downscaleThreshold: 500,
+  downscaleFactor: 3,
+  minLineCount: 2,
+  maxNumberOfSymbols: 1,
+  validateOptionalChecksum: true,
+  returnErrors: false,
+  eanAddOnSymbol: 0,
+  textMode: 0,
+  characterSet: 0,
+  tryCode39ExtendedMode: false,
+};
 
-/** Матрица side×side (1 — чёрный) → чёрно-белый RGBA-буфер. */
-export function gridToRgba(grid: Uint8Array, side: number, scale: number) {
-  const width = side * scale;
-  const data = new Uint8ClampedArray(width * width * 4).fill(255);
-  for (let r = 0; r < side; r++) {
-    for (let c = 0; c < side; c++) {
-      if (!grid[r * side + c]) continue;
-      for (let y = r * scale; y < (r + 1) * scale; y++) {
-        for (let x = c * scale; x < (c + 1) * scale; x++) {
-          const i = (y * width + x) * 4;
-          data[i] = data[i + 1] = data[i + 2] = 0;
-        }
-      }
-    }
-  }
-  return { data, width };
+let zxing: ZXingReaderModule | null = null;
+
+/** Сканер написан на C++ и собран в WebAssembly: до первого чтения его нужно загрузить. */
+export async function loadScanner(wasmBinary: ArrayBuffer): Promise<void> {
+  zxing = await prepareZXingModule({ overrides: { wasmBinary }, fireImmediately: true });
 }
 
-/** Поворот сетки на 90° по часовой стрелке. */
-function rotate(grid: Uint8Array, side: number): Uint8Array {
-  const out = new Uint8Array(side * side);
-  for (let r = 0; r < side; r++) {
-    for (let c = 0; c < side; c++) out[c * side + side - 1 - r] = grid[r * side + c];
-  }
-  return out;
+/** ZXing просят прочитать картинку один раз и сразу: обёртка пакета делает то же самое, но асинхронно. */
+function read(gray: Uint8Array, width: number, height: number, options: Options): string | null {
+  if (!zxing) throw new Error('Сканер ещё не загружен');
+  const at = zxing._malloc(gray.length);
+  zxing.HEAPU8.set(gray, at);
+  const found = zxing.readBarcodesFromPixmap(at, width, height, options);
+  zxing._free(at);
+  const bytes = found.size() > 0 ? found.get(0)!.bytes : null;
+  // Кодировку в QR-код не пишут, её угадывают. Мы всегда записываем UTF-8.
+  const text = bytes?.length ? new TextDecoder().decode(bytes) : null;
+  found.delete();
+  return text;
 }
 
 export interface Shot {
@@ -54,28 +57,37 @@ export interface Shot {
   turned: boolean;
 }
 
-/**
- * Камера телефона снимает десятки кадров, jsQR получает два. Второй повёрнут:
- * jsQR ищет «глаза» построчно и берёт одну лучшую тройку кандидатов, поэтому
- * случайное ложное 1:1:3:1:1 в одном направлении сбивает его при любом масштабе.
- */
-export const SHOTS: readonly Shot[] = [
-  { scale: 5, turned: false },
-  { scale: 5, turned: true },
-];
-
-/** Один готовый кадр RGBA: им пользуется раздел о стиле, где код рисуется не сеткой, а холстом. */
-export function scanFrame(data: Uint8ClampedArray, width: number): string | null {
-  const result = jsQR(data, width, width, { inversionAttempts: 'dontInvert' });
-  return result && result.binaryData.length > 0 ? result.data : null;
+/** Матрица side×side (1 — чёрный) → кадр в оттенках серого. */
+function photograph(grid: Uint8Array, side: number, { scale, turned }: Shot): { gray: Uint8Array; width: number } {
+  const width = side * scale;
+  const gray = new Uint8Array(width * width).fill(255);
+  for (let y = 0; y < width; y++) {
+    for (let x = 0; x < width; x++) {
+      const r = Math.floor(y / scale);
+      const c = Math.floor(x / scale);
+      if (grid[turned ? (side - 1 - c) * side + r : r * side + c]) gray[y * width + x] = 0;
+    }
+  }
+  return { gray, width };
 }
 
-/** Возвращает распознанный текст или null, если декодер ничего не прочитал. */
-export function scanGrid(grid: Uint8Array, side: number, shots: readonly Shot[] = SHOTS): string | null {
-  for (const { scale, turned } of shots) {
-    const { data, width } = gridToRgba(turned ? rotate(grid, side) : grid, side, scale);
-    const text = scanFrame(data, width);
-    if (text !== null) return text;
+/** Возвращает распознанный текст или null, если сканер ничего не прочитал. */
+export function scanGrid(grid: Uint8Array, side: number, shot: Shot = { scale: 4, turned: false }): string | null {
+  const { gray, width } = photograph(grid, side, shot);
+  return read(gray, width, width, OPTIONS);
+}
+
+/** Готовый кадр RGBA: им пользуется раздел о стиле. negative — искать светлые клетки на тёмном. */
+export function scanFrame(data: Uint8ClampedArray, width: number, negative = false): string | null {
+  const gray = new Uint8Array(width * (data.length / 4 / width));
+  for (let i = 0; i < gray.length; i++) {
+    // Глаз и камера ярче всего видят зелёный, поэтому доли разные.
+    gray[i] = (306 * data[i * 4] + 601 * data[i * 4 + 1] + 117 * data[i * 4 + 2] + 512) >> 10;
   }
-  return null;
+  return read(gray, width, gray.length / width, { ...OPTIONS, tryInvert: negative });
+}
+
+/** Коды других видов: ими проверяются рисунки штрихкода и Data Matrix. */
+export function scanOther(format: 'EAN-13' | 'DataMatrix', gray: Uint8Array, width: number): string | null {
+  return read(gray, width, gray.length / width, { ...OPTIONS, formats: format });
 }

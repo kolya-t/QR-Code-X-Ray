@@ -10,6 +10,7 @@ import { EVENT_QR, GAMES, gameGrid, storedGrid, type GameId } from '../src/data/
 import { PHONE_TEXTS, phoneCode, WIFI_SAMPLE, wifiText } from '../src/data/phoneCodes';
 import { frameMatrix, sideOf } from '../src/qr/damage';
 import { EC_LEVELS, utf8 } from '../src/qr/encoder';
+import './load-scanner';
 import { scanGrid } from '../src/qr/scan';
 
 const ok = (name: string) => console.log(`  ✓ ${name}`);

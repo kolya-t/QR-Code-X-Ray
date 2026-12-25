@@ -6,6 +6,7 @@ import { DAMAGE, DATA, EC, STEEL, WHITE } from '../../lib/palette';
 import { applyDamage, emptyDamage, frameMatrix, Op, type DamageLayer } from '../../qr/damage';
 import { decodeEan13, EAN_WIDTH, encodeEan13, isValid, possibleFixes } from '../../qr/ean13';
 import { encodeQr, QUIET_ZONE } from '../../qr/encoder';
+import { useScanner } from '../../lib/scanner';
 import { scanGrid } from '../../qr/scan';
 import { Button, Segmented } from '../ui';
 import { CanCode } from './CanCode';
@@ -91,7 +92,8 @@ export function BarcodeChapter() {
   const text = NUMBER.join('');
   const qr = useMemo(() => encodeQr(text, 'H'), [text]);
   const layer = useMemo(() => scratchQr(qr.size, scratch), [qr, scratch]);
-  const qrReads = useMemo(() => scanGrid(applyDamage(frameMatrix(qr.matrix, qr.size), layer), layer.side) === text, [qr, layer, text]);
+  const ready = useScanner() === 'ready';
+  const qrReads = useMemo(() => ready && scanGrid(applyDamage(frameMatrix(qr.matrix, qr.size), layer), layer.side) === text, [ready, qr, layer, text]);
   const barReads = useMemo(() => scanBarcode(NUMBER, scratch), [scratch]);
   const draw = useCallback<Draw>(
     (ctx, w, h, dpr) => {
