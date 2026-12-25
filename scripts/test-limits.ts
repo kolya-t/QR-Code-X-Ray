@@ -18,6 +18,7 @@ console.log('Games');
 const FILES: Record<GameId, { file: string; limit: number }> = {
   snake: { file: 'snakeGame.html', limit: 1500 },
   breakout: { file: 'breakout.html', limit: 2000 },
+  tetris: { file: 'tetris.html', limit: 2303 },
 };
 for (const id of Object.keys(GAMES) as GameId[]) {
   const { file, limit } = FILES[id];

@@ -280,6 +280,15 @@ const GAME_TEXT: Record<GameId, { label: Text; code: Text; frame: Text; rules: T
       en: 'Move the paddle with a finger, the mouse or the arrow keys. A tap, a click or an arrow key launches the ball. Clear all 40 bricks without dropping it.',
     },
   },
+  tetris: {
+    label: { ru: 'Тетрис', en: 'Tetris' },
+    code: { ru: 'QR-код с игрой «Тетрис»', en: 'QR code holding the Tetris game' },
+    frame: { ru: 'Игра «Тетрис», прочитанная из QR-кода', en: 'The Tetris game read from the QR code' },
+    rules: {
+      ru: 'На телефоне веди фигуру пальцем вбок, поворачивай касанием, а резким движением вниз роняй. То же делают кнопки по бокам. На компьютере работают стрелки и пробел. Заполненный ряд исчезает и даёт очко.',
+      en: 'On a phone, drag the piece sideways, tap to turn it and flick down to drop it. The buttons on the sides do the same. On a computer, use the arrow keys and the space bar. A full row disappears and scores a point.',
+    },
+  },
 };
 
 const GAME_IDS = Object.keys(GAME_TEXT) as GameId[];
@@ -311,7 +320,7 @@ function WholeGame() {
         <div className="max-w-[32rem]">
           <Segmented
             label={t('Какая игра в коде', 'Which game the code holds')}
-            className="w-full max-w-64"
+            className="w-full max-w-80"
             value={id}
             onChange={(next) => {
               setId(next);
@@ -363,7 +372,7 @@ function WholeGame() {
             <div className="max-w-[40rem] space-y-3 text-[16px] leading-relaxed">
               <p>
                 {pick(t, words.rules)}{' '}
-                {t('Число в поле показывает счёт. После проигрыша коснись поля или нажми стрелку.', 'The number in the field is your score. After losing, tap the field or press an arrow key.')}
+                {t('Число показывает счёт. После проигрыша коснись поля или нажми стрелку.', 'The number is your score. After losing, tap the field or press an arrow key.')}
               </p>
               <p>
                 {t(

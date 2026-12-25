@@ -36,11 +36,12 @@ export interface StoredQr {
   bits: string;
 }
 
-export type GameId = 'snake' | 'breakout';
+export type GameId = 'snake' | 'breakout' | 'tetris';
 
 export const GAMES: Record<GameId, StoredQr> = {
   snake: ${game('snakeGame.html')},
   breakout: ${game('breakout.html')},
+  tetris: ${game('tetris.html')},
 };
 
 /** The calendar event from phoneCodes.ts. */
