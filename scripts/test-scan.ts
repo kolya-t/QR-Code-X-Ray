@@ -125,6 +125,20 @@ group('Four attacks of section 06 at level H', () => {
   }
 });
 
+group('The brushes: a second pass changes nothing, and the restoring one brings every cell back', () => {
+  const qr = encodeQr('HELLO QR', 'H');
+  const stroke = (d: DamageLayer, op: Op) => {
+    for (let k = 0; k < 20; k++) paintDisc(d, 6 + k, 14 + (k % 3), 3, op);
+    return [...d.cells].join('');
+  };
+  for (const op of [Op.White, Op.Black, Op.Invert]) {
+    const d = emptyDamage(qr.size);
+    const once = stroke(d, op);
+    expect(`brush ${op} once and twice`, stroke(d, op), once);
+    expect(`brush ${op} restored`, stroke(d, Op.None), [...emptyDamage(qr.size).cells].join(''));
+  }
+});
+
 group('600 random strokes: damage to data alone within the limit does no harm, and every failure is explained', () => {
   for (let i = 0; i < 600; i++) {
     const text = randomText(i % 3 ? 58 : 14);
@@ -133,11 +147,10 @@ group('600 random strokes: damage to data alone within the limit does no harm, a
     let x = 4 + rnd() * qr.size;
     let y = 4 + rnd() * qr.size;
     const width = 2 + rnd() * 2;
-    const touched = new Set<number>();
     for (let k = 0; k < 25; k++) {
       x += (rnd() - 0.45) * 1.6;
       y += (rnd() - 0.45) * 1.6;
-      paintDisc(d, x, y, width, [Op.White, Op.Black, Op.Invert][i % 3], touched);
+      paintDisc(d, x, y, width, [Op.White, Op.Black, Op.Invert][i % 3]);
     }
     const reads = scan(qr, d) === text;
     const { causes } = diagnose(qr, d);

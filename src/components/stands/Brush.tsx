@@ -6,13 +6,14 @@ import { bytes, cells, plural } from '../../lib/words';
 import { EngNote } from '../Engineering';
 import { Segmented } from '../ui';
 
-export type Brush = 'white' | 'black' | 'invert';
-export const BRUSH_OP: Record<Brush, Op> = { white: Op.White, black: Op.Black, invert: Op.Invert };
+export type Brush = 'white' | 'black' | 'invert' | 'restore';
+export const BRUSH_OP: Record<Brush, Op> = { white: Op.White, black: Op.Black, invert: Op.Invert, restore: Op.None };
 
 const BRUSHES: { value: Brush; label: Text }[] = [
   { value: 'white', label: { ru: 'Белый ластик', en: 'White eraser' } },
   { value: 'black', label: { ru: 'Чёрный маркер', en: 'Black marker' } },
   { value: 'invert', label: { ru: 'Инверсия битов', en: 'Flip bits' } },
+  { value: 'restore', label: { ru: 'Вернуть клетки', en: 'Restore cells' } },
 ];
 
 interface BrushProps {
@@ -31,7 +32,7 @@ export function BrushBar({ brush, onBrush, size, onSize }: BrushProps) {
         value={brush}
         onChange={onBrush}
         options={BRUSHES.map((b) => ({ value: b.value, label: pick(t, b.label) }))}
-        className="flex-1 basis-72"
+        className="flex-1 basis-80"
       />
       <label className="grid flex-1 basis-56 grid-cols-[auto_1fr_auto] items-center gap-3 text-[14px]">
         {t('Размер', 'Size')}

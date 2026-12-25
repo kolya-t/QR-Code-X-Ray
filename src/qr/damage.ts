@@ -65,8 +65,11 @@ export function resampleDamage(d: DamageLayer, size: number): DamageLayer {
   return { side, cells };
 }
 
-/** Paints a disc of the brush. Coordinates are fractional modules from the corner of the quiet zone. */
-export function paintDisc(d: DamageLayer, x: number, y: number, diameter: number, op: Op, touched?: Set<number>) {
+/**
+ * Paints a disc of the brush. Coordinates are fractional modules from the corner of the quiet zone.
+ * Every operation is relative to the original cell, so a second pass changes nothing, and None restores it.
+ */
+export function paintDisc(d: DamageLayer, x: number, y: number, diameter: number, op: Op) {
   const radius = diameter / 2;
   const { side, cells } = d;
   for (let r = Math.max(0, Math.floor(y - radius)); r <= Math.min(side - 1, Math.floor(y + radius)); r++) {
@@ -74,18 +77,10 @@ export function paintDisc(d: DamageLayer, x: number, y: number, diameter: number
       const under = Math.floor(x) === c && Math.floor(y) === r;
       if (!under && Math.hypot(c + 0.5 - x, r + 0.5 - y) > radius) continue;
       const i = r * side + c;
-      if (op === Op.Invert) {
-        // A module flips once per stroke, otherwise the brush would flicker.
-        if (touched?.has(i)) continue;
-        touched?.add(i);
-        cells[i] = invertOp(cells[i]);
-      } else cells[i] = op;
+      cells[i] = op;
     }
   }
 }
-
-const invertOp = (op: number): Op =>
-  op === Op.None ? Op.Invert : op === Op.Invert ? Op.None : op === Op.White ? Op.Black : Op.White;
 
 function fillRect(d: DamageLayer, row: number, col: number, height: number, width: number, op: Op) {
   for (let r = row; r < row + height; r++) {

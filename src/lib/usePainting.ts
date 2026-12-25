@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
-import { emptyDamage, isClean, paintDisc, resampleDamage, type DamageLayer, type Op } from '../qr/damage';
+import { emptyDamage, isClean, paintDisc, resampleDamage, Op, type DamageLayer } from '../qr/damage';
 import { QUIET_ZONE } from '../qr/encoder';
 import { geometry, type Ctx, type Geometry } from './drawQr';
-import { DAMAGE, WHITE } from './palette';
+import { DAMAGE, INK, WHITE } from './palette';
 
 interface Point {
   x: number;
@@ -20,7 +20,7 @@ export function usePainting(size: number, op: Op, diameter: number) {
   const damage = useMemo(() => resampleDamage(source, size), [source, size]);
   const clean = useMemo(() => isClean(damage), [damage]);
   /** The stroke in progress. A finger may turn out to be scrolling the page, so its first dot waits for a move. */
-  const stroke = useRef<(Point & { before: DamageLayer; layer: DamageLayer; touched: Set<number>; painted: boolean }) | null>(null);
+  const stroke = useRef<(Point & { before: DamageLayer; layer: DamageLayer; painted: boolean }) | null>(null);
 
   const locate = (e: PointerEvent<HTMLCanvasElement>): Point => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -31,14 +31,15 @@ export function usePainting(size: number, op: Op, diameter: number) {
     const s = stroke.current!;
     const steps = Math.max(1, Math.ceil(Math.hypot(x - s.x, y - s.y) * 2));
     const layer = { side: s.layer.side, cells: s.layer.cells.slice() };
-    for (let k = 1; k <= steps; k++) paintDisc(layer, s.x + ((x - s.x) * k) / steps, s.y + ((y - s.y) * k) / steps, diameter, op, s.touched);
+    for (let k = 1; k <= steps; k++) paintDisc(layer, s.x + ((x - s.x) * k) / steps, s.y + ((y - s.y) * k) / steps, diameter, op);
     stroke.current = { ...s, x, y, layer, painted: true };
     setSource(layer);
   };
   const finish = () => {
     const s = stroke.current;
     stroke.current = null;
-    if (s?.painted) setHistory((h) => [...h.slice(-49), s.before]);
+    // A stroke that changed nothing is not worth an undo step.
+    if (s?.layer.cells.some((op, i) => op !== s.before.cells[i])) setHistory((h) => [...h.slice(-49), s.before]);
   };
 
   return {
@@ -64,7 +65,7 @@ export function usePainting(size: number, op: Op, diameter: number) {
         if (e.button !== 0) return;
         const p = locate(e);
         e.currentTarget.setPointerCapture(e.pointerId);
-        stroke.current = { ...p, before: damage, layer: damage, touched: new Set(), painted: false };
+        stroke.current = { ...p, before: damage, layer: damage, painted: false };
         setCursor(p);
         if (e.pointerType !== 'touch') extend(p);
       },
@@ -94,7 +95,7 @@ export function usePainting(size: number, op: Op, diameter: number) {
       ctx.strokeStyle = WHITE;
       ctx.stroke();
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = DAMAGE;
+      ctx.strokeStyle = op === Op.None ? INK : DAMAGE;
       ctx.stroke();
     },
     cursor,
