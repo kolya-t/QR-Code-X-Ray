@@ -41,7 +41,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
             disabled={o.disabled}
             title={o.title}
             onClick={() => onChange(o.value)}
-            className={`min-h-10 min-w-0 flex-1 border-l border-ink px-2 py-1.5 text-[14px] leading-tight first:border-l-0 disabled:text-muted disabled:opacity-50 ${
+            className={`min-h-10 flex-1 border-l border-ink px-2 py-1.5 text-[14px] leading-tight first:border-l-0 disabled:text-muted disabled:opacity-50 ${
               on ? 'bg-ink text-paper' : 'bg-white/50 hover:bg-white'
             }`}
           >

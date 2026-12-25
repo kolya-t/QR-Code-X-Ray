@@ -181,7 +181,7 @@ export function BarcodeChapter() {
             className="w-full sm:w-[27rem]"
             value={scratch}
             onChange={setScratch}
-            options={[{ value: 'none', label: t('Без царапины', 'No scratch') }, { value: 'across', label: t('Горизонтальная', 'Horizontal') }, { value: 'along', label: t('Вертикальная', 'Vertical') }]}
+            options={[{ value: 'none', label: t('Без царапины', 'No scratch') }, { value: 'across', label: t('По горизонтали', 'Horizontal') }, { value: 'along', label: t('По вертикали', 'Vertical') }]}
           />
         </div>
         <div className="mt-4 grid gap-x-10 gap-y-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

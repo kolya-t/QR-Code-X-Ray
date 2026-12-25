@@ -46,7 +46,7 @@ const status = p => p.locator('[role=status]').first().innerText().then(t=>t.rep
   ok(`dpr${dpr} sabotage`,v.map(x=>x.startsWith('Выжил')&&x.includes('/ ЧИТАЕТСЯ')?1:x.startsWith('Сломан')&&x.includes('/ НЕ ЧИТАЕТСЯ')?0:'?').join('')==='10100',v.join(' ; '));
   // barcode and letters
   await p.getByRole('button',{name:/Цифра 5:/}).click(); ok(`dpr${dpr} the check digit catches an error`,(await p.locator('#barcode [role=status]').innerText())==='Ошибка замечена');
-  const sc=[]; for(const n of ['Без царапины','Горизонтальная','Вертикальная']){ await p.getByRole('radio',{name:n}).click(); await p.waitForTimeout(80); sc.push((await p.locator('#barcode').getByText(/^(Читается|Не читается)$/).allInnerTexts()).map(t=>t==='Читается'?1:0).join('')); }
+  const sc=[]; for(const n of ['Без царапины','По горизонтали','По вертикали']){ await p.getByRole('radio',{name:n}).click(); await p.waitForTimeout(80); sc.push((await p.locator('#barcode').getByText(/^(Читается|Не читается)$/).allInnerTexts()).map(t=>t==='Читается'?1:0).join('')); }
   ok(`dpr${dpr} scratches`,sc.join()==='11,11,01',sc.join());
   await p.getByRole('button',{name:/Байт 1, число 1:/}).click(); ok(`dpr${dpr} H → I`,(await p.locator('#letters').innerText()).includes('64 + 8 + 1 = 73'));
   // spare: one loss is found, the second is not
