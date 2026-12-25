@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react';
 import type { Text } from '../lib/lang';
 import { applyPalette, DRAWING, type Palette } from '../lib/palette';
-import { BlocksHero } from './BlocksHero';
 import { DrawingHero } from './DrawingHero';
 import { ReceiptHero } from './ReceiptHero';
 
@@ -18,14 +17,6 @@ interface Style {
 
 export const STYLES = {
   drawing: { name: { ru: 'Чертёж', en: 'Drawing' }, palette: DRAWING, Hero: DrawingHero },
-  blocks: {
-    name: { ru: 'Конструктор', en: 'Blocks' },
-    palette: {
-      paper: '#FFFFFF', panel: '#F1F2F6', rule: '#D8DAE3', ink: '#22242B', muted: '#5A5D69',
-      steel: '#2B2D36', bch: '#D9480F', data: '#1B62D6', ec: '#0F7F47', damage: '#C8102E',
-    },
-    Hero: BlocksHero,
-  },
   receipt: {
     name: { ru: 'Чек', en: 'Receipt' },
     palette: {
