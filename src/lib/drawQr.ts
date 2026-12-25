@@ -2,10 +2,10 @@ import { applyDamage, frameMatrix, type DamageLayer } from '../qr/damage';
 import { QUIET_ZONE, type QrCode } from '../qr/encoder';
 import { DAMAGE, INK, mix, WHITE, xrayColor } from './palette';
 
-/** Привязка сетки модулей к холсту: сторона модуля — целое число физических пикселей. */
+/** Ties the grid of modules to the canvas: a module side is a whole number of physical pixels. */
 export interface Geometry {
   cell: number;
-  /** Левый верхний угол символа (уже без тихой зоны). */
+  /** The top left corner of the symbol, quiet zone excluded. */
   ox: number;
   oy: number;
 }
@@ -28,14 +28,14 @@ export function fillCell(ctx: Ctx, g: Geometry, row: number, col: number, color:
   ctx.fillRect(g.ox + col * g.cell + inset, g.oy + row * g.cell + inset, g.cell - inset * 2, g.cell - inset * 2);
 }
 
-/** Чёрно-белая матрица без рамки — для миниатюр. */
+/** A black and white matrix without a margin, for thumbnails. */
 export function drawPlain(ctx: Ctx, g: Geometry, matrix: Uint8Array, size: number, color = INK) {
   for (let r = 0; r < size; r++) {
     for (let c = 0; c < size; c++) if (matrix[r * size + c]) fillCell(ctx, g, r, c, color);
   }
 }
 
-/** Контур вокруг группы модулей: рисуются только внешние рёбра. */
+/** An outline around a group of modules: only the outer edges are drawn. */
 export function strokeGroup(ctx: Ctx, g: Geometry, size: number, group: Iterable<number>, color: string, width: number) {
   const set = group instanceof Set ? (group as Set<number>) : new Set(group);
   ctx.strokeStyle = color;
@@ -58,16 +58,16 @@ export function strokeGroup(ctx: Ctx, g: Geometry, size: number, group: Iterable
 
 export interface SymbolStyle {
   xray: boolean;
-  /** Чёрное и белое без единой пометки о повреждениях. */
+  /** Black and white without a single damage mark. */
   unmarked?: boolean;
   damage: DamageLayer;
   highlight?: readonly number[];
   secondary?: readonly number[];
-  /** Приглушить всё, кроме выделенной группы. */
+  /** Dim everything except the highlighted group. */
   dim?: boolean;
 }
 
-/** Символ вместе с тихой зоной и повреждениями. */
+/** The symbol with its quiet zone and damage. */
 export function drawSymbol(ctx: Ctx, g: Geometry, qr: QrCode, style: SymbolStyle) {
   const { size } = qr;
   const { side, cells } = style.damage;
@@ -95,12 +95,12 @@ export function drawSymbol(ctx: Ctx, g: Geometry, qr: QrCode, style: SymbolStyle
       if (color && style.dim && !(inside && lit.has(row * size + col))) color = mix(color, WHITE, 0.62);
       if (color) fillCell(ctx, g, row, col, color);
       if (cells[i]) {
-// Красная рамка — испорченная клетка, внутри она такая, какой её видит сканер. Сплошной
-        // красный на чёрном камера телефона принимает за светлый. Точка в углу — закрашено в свой цвет.
+// A red frame is a damaged cell, and inside it looks the way the scanner sees it. A phone camera
+        // takes solid red on black for light. A dot in the corner: painted in the color it already had.
         const x = g.ox + col * g.cell;
         const y = g.oy + row * g.cell;
         if (flipped) {
-          // На белом рамка тоньше и светлее, иначе она возвращает стёртой клетке черноту.
+          // On white the frame is thinner and lighter, otherwise it gives an erased cell its darkness back.
           const w = Math.max(1, g.cell * (dark ? 0.11 : 0.07));
           ctx.strokeStyle = dark ? DAMAGE : mix(DAMAGE, WHITE, 0.35);
           ctx.lineWidth = w;

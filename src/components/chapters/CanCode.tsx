@@ -20,7 +20,7 @@ function Cells({ size, quiet, color, label }: { size: number; quiet: number; col
   );
 }
 
-/** Data Matrix рядом с самым маленьким QR-кодом: одно число, клетки одинакового размера. */
+/** Data Matrix next to the smallest QR code: one number, cells of the same size. */
 export function CanCode({ text }: { text: string }) {
   const t = useT();
   const dm = useMemo(() => encodeDataMatrix(text), [text]);

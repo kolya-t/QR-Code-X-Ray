@@ -29,7 +29,7 @@ interface Scenario {
   title: Text;
   attacks: Attack[];
   text: (qr: QrCode, t: Translate) => string;
-  /** То, чего нет в основном тексте: термины и цифры для инженера. */
+  /** What the main text does not say: terms and figures for engineers. */
   deep: (qr: QrCode, t: Translate) => string;
 }
 
@@ -127,7 +127,7 @@ export function SabotageChapter({ text }: { text: string }) {
   const scan = useScan(grid, sideOf(qr.size));
 
   const ready = useScanner() === 'ready';
-  // Протокол: результат каждой опробованной атаки для текущего образца.
+  // The log: the result of every attack tried on the current sample.
   const verdicts = useMemo(() => {
     const out = new Map<AttackId, boolean>();
     for (const a of ATTACKS) {

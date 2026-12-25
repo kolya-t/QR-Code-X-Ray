@@ -15,7 +15,7 @@ import { EngLine, Term } from '../Engineering';
 import { Chapter } from './Chapter';
 
 
-/** Разряды отделяем с пяти цифр: 2953, но 10 000 и 10,000. */
+/** Digits are grouped from five digits up: 2953, but 10 000 and 10,000. */
 const grouped = (n: number, t: Translate) =>
   n < 10_000 ? String(n) : String(n).replace(/\B(?=(\d{3})+$)/g, t('\u202f', ','));
 
@@ -149,7 +149,7 @@ function WhatPhoneDoes() {
   const t = useT();
   const [id, setId] = useState<PhoneId>('wifi');
   const [draft, setDraft] = useState(WIFI_SAMPLE);
-  // Последняя сеть, которая поместилась в код: она остаётся на экране, пока ввод недопустим.
+  // The last network that fitted into a code: it stays on screen while the input is not valid.
   const [network, setNetwork] = useState(WIFI_SAMPLE);
 
   const edit = (next: typeof WIFI_SAMPLE) => {
@@ -164,7 +164,7 @@ function WhatPhoneDoes() {
         : t('Слишком длинно для этого кода. Пока показан прежний.', 'Too long for this code. The previous one stays on screen for now.');
 
   const text = id === 'wifi' ? wifiText(network.name, network.password) : pick(t, PHONE_TEXTS[id]);
-  // Событие не помещается в версии 1–6, его матрица приготовлена заранее.
+  // The event does not fit into versions 1–6, so its matrix is prepared in advance.
   const { version, level, size, grid } = useMemo(() => {
     if (id === 'event') {
       const stored = EVENT_QR[t<'ru' | 'en'>('ru', 'en')];
@@ -287,7 +287,7 @@ const GAME_IDS = Object.keys(GAME_TEXT) as GameId[];
 function WholeGame() {
   const t = useT();
   const [id, setId] = useState<GameId>('snake');
-  // Программа, прочитанная из клеток; false — сканер не справился.
+  // The program read from the cells; false means the scanner failed.
   const [program, setProgram] = useState<string | false | null>(null);
   const { version, size, bytes: length } = GAMES[id];
   const words = GAME_TEXT[id];
@@ -352,7 +352,7 @@ function WholeGame() {
                   title={pick(t, words.frame)}
                   sandbox="allow-scripts"
                   srcDoc={program}
-                  // Без фокуса стрелки достались бы странице и прокручивали бы её.
+                  // Without focus the arrow keys would go to the page and scroll it.
                   onLoad={(e) => e.currentTarget.focus({ preventScroll: true })}
                   className="block size-full"
                 />

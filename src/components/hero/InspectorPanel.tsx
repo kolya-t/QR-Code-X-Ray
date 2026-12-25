@@ -10,7 +10,7 @@ interface Props {
   qr: QrCode;
   index: number;
   info: Description;
-  /** Что сканер видит на этом месте после повреждений. */
+  /** What the scanner sees here after the damage. */
   seen: 0 | 1;
 }
 

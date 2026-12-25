@@ -1,12 +1,12 @@
 /**
- * QR-энкодер по ISO/IEC 18004: версии 1–6, байтовый режим, UTF-8, уровни L/M/Q/H.
+ * QR encoder by ISO/IEC 18004: versions 1–6, byte mode, UTF-8, levels L/M/Q/H.
  *
- * Помимо готовой матрицы энкодер отдаёт «паспорт» каждого модуля: к какому
- * служебному узлу или кодовому слову он относится, каким по счёту его посетила
- * змейка и был ли он перевёрнут маской.
+ * Besides the finished matrix the encoder gives a “passport” of every module:
+ * which function pattern or codeword it belongs to, when the snake visited it
+ * and whether the mask flipped it.
  *
- * ECI-заголовок UTF-8 намеренно не пишется: так поступают почти все массовые
- * генераторы, а камеры телефонов определяют UTF-8 по содержимому.
+ * The ECI header for UTF-8 is left out on purpose: most common generators do the
+ * same, and phone cameras recognize UTF-8 by its content.
  */
 import { reedSolomonEncode } from './gf256';
 
@@ -22,58 +22,58 @@ export type ModuleType =
   | 'dark'
   | 'data'
   | 'ec'
-  /** 7 остаточных модулей версий 2–6: место под них есть, информации в них нет. */
+  /** 7 remainder modules of versions 2–6: there is room for them but no information in them. */
   | 'remainder';
 
 export interface QrModule {
   row: number;
   col: number;
   type: ModuleType;
-  /** Итоговый цвет после маски: 1 — чёрный. */
+  /** The final color after the mask: 1 is black. */
   value: 0 | 1;
-  /** Значение до маски. Для служебных модулей совпадает с value. */
+  /** The value before the mask. Equals value for function modules. */
   raw: 0 | 1;
-  /** Перевернула ли маска этот модуль. */
+  /** Whether the mask flipped this module. */
   flipped: boolean;
-  /** Номер кодового слова в чередованном потоке, −1 для служебных модулей. */
+  /** Codeword number in the interleaved stream, −1 for function modules. */
   byteIndex: number;
-  /** Разряд внутри байта: 7 — старший (укладывается первым), 0 — младший; −1 вне потока. */
+  /** Bit inside the byte: 7 is the most significant (laid down first), 0 the least; −1 outside the stream. */
   bitIndex: number;
-  /** Порядковый номер на маршруте змейки, −1 для служебных модулей. */
+  /** Position on the route of the snake, −1 for function modules. */
   orderIndex: number;
-  /** Для finder/separator: 0 — левый верхний, 1 — правый верхний, 2 — левый нижний. */
+  /** For finder/separator: 0 is top left, 1 top right, 2 bottom left. */
   finderId: number;
-  /** Для format: номер копии (0 — у левого верхнего глаза, 1 — разнесённая) и разряд 14..0. */
+  /** For format: the copy (0 by the top left eye, 1 the split one) and the bit 14..0. */
   formatCopy: number;
   formatBit: number;
 }
 
 export type SegmentKind = 'mode' | 'length' | 'char' | 'terminator' | 'padbits' | 'pad';
 
-/** Логический отрезок битового потока данных (до разбиения на блоки). */
+/** A logical piece of the data bit stream (before it is split into blocks). */
 export interface Segment {
   kind: SegmentKind;
-  /** Первый бит в потоке данных и длина в битах. */
+  /** The first bit in the data stream and the length in bits. */
   start: number;
   length: number;
   bits: string;
-  /** Символ исходного текста и номер символа (для kind = 'char'). */
+  /** The character of the source text and its number (for kind = 'char'). */
   char?: string;
   charIndex?: number;
-  /** Какой по счёту байт UTF-8 этого символа и сколько их всего. */
+  /** Which UTF-8 byte of the character this is and how many there are. */
   byteInChar?: number;
   bytesInChar?: number;
 }
 
 export interface Codeword {
-  /** Позиция в чередованном потоке — именно в этом порядке слова ложатся в матрицу. */
+  /** Position in the interleaved stream: this is the order codewords go into the matrix. */
   index: number;
   kind: 'data' | 'ec';
   value: number;
   block: number;
-  /** Позиция внутри своего блока. */
+  /** Position inside its own block. */
   indexInBlock: number;
-  /** Для data: номер байта в исходном потоке данных. Для ec: −1. */
+  /** For data: byte number in the original data stream. For ec: −1. */
   dataIndex: number;
 }
 
@@ -81,18 +81,18 @@ export interface Block {
   index: number;
   data: Uint8Array;
   ec: Uint8Array;
-  /** Сколько кодовых слов с неизвестным положением ошибки чинит блок: ⌊EC / 2⌋. */
+  /** How many codewords with unknown error positions a block fixes: ⌊EC / 2⌋. */
   correctable: number;
 }
 
 export interface PenaltyDefects {
-  /** Правило 1: одноцветные отрезки длиной ≥ 5. */
+  /** Rule 1: runs of one color, length ≥ 5. */
   runs: { row: number; col: number; length: number; vertical: boolean; score: number }[];
-  /** Правило 2: одноцветные квадраты 2×2 (координата левого верхнего модуля). */
+  /** Rule 2: 2×2 squares of one color (coordinates of the top left module). */
   squares: { row: number; col: number }[];
-  /** Правило 3: последовательность 1:1:3:1:1 со светлым полем в 4 модуля (11 модулей). */
+  /** Rule 3: the sequence 1:1:3:1:1 with a light margin of 4 modules (11 modules). */
   finderLike: { row: number; col: number; vertical: boolean }[];
-  /** Правило 4: доля чёрных модулей, 0..1. */
+  /** Rule 4: the share of black modules, 0..1. */
   darkRatio: number;
 }
 
@@ -117,21 +117,21 @@ export interface QrCode {
   version: number;
   size: number;
   mask: number;
-  /** Итоговая матрица, 1 — чёрный, по строкам. */
+  /** The final matrix row by row, 1 is black. */
   matrix: Uint8Array;
-  /** Матрица до маски: служебные узлы на месте, данные сырые. */
+  /** The matrix before the mask: function patterns in place, data raw. */
   rawMatrix: Uint8Array;
   rawPenalty: PenaltyReport;
   masks: MaskResult[];
   modules: QrModule[];
-  /** Маршрут змейки: индексы модулей (row·size + col) в порядке укладки. */
+  /** The route of the snake: module indexes (row·size + col) in the order they are laid down. */
   path: number[];
   codewords: Codeword[];
   blocks: Block[];
   segments: Segment[];
-  /** Номер отрезка segments для каждого бита потока данных. */
+  /** The segments index for every bit of the data stream. */
   segmentOfBit: Int16Array;
-  /** 15 бит формата после XOR с 0x5412. */
+  /** 15 format bits after XOR with 0x5412. */
   formatBits: number;
   textBytes: number;
   capacityBytes: number;
@@ -141,7 +141,7 @@ export const MIN_VERSION = 1;
 export const MAX_VERSION = 6;
 export const QUIET_ZONE = 4;
 
-/** Число EC-слов на блок и длины блоков данных. ISO/IEC 18004, таблица 9. */
+/** EC codewords per block and data block lengths. ISO/IEC 18004, table 9. */
 const EC_TABLE: Record<EcLevel, readonly { ec: number; blocks: readonly number[] }[]> = {
   L: [
     { ec: 7, blocks: [19] },
@@ -177,7 +177,7 @@ const EC_TABLE: Record<EcLevel, readonly { ec: number; blocks: readonly number[]
   ],
 };
 
-/** Два бита уровня коррекции в строке формата. */
+/** Two bits of the correction level in the format string. */
 const LEVEL_BITS: Record<EcLevel, number> = { L: 0b01, M: 0b00, Q: 0b11, H: 0b10 };
 
 export const MASK_FORMULAS: readonly string[] = [
@@ -191,7 +191,7 @@ export const MASK_FORMULAS: readonly string[] = [
   '((r + c) mod 2 + (r·c) mod 3) mod 2 = 0',
 ];
 
-/** true — маска переворачивает модуль (row, col). */
+/** true: the mask flips module (row, col). */
 export function maskBit(mask: number, r: number, c: number): boolean {
   switch (mask) {
     case 0: return (r + c) % 2 === 0;
@@ -219,7 +219,7 @@ export class QrCapacityError extends Error {
 
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
-/** Сколько байт текста вмещает версия: минус 4 бита режима и 8 бит длины. */
+/** How many bytes of text a version holds: minus 4 mode bits and 8 length bits. */
 export function byteCapacity(version: number, level: EcLevel): number {
   return Math.floor((sum(EC_TABLE[level][version - 1].blocks) * 8 - 12) / 8);
 }
@@ -233,7 +233,7 @@ export function pickVersion(bytes: number, level: EcLevel): number | null {
   return null;
 }
 
-/** 15-битная строка формата: 2 бита уровня + 3 бита маски + 10 бит BCH(15,5), XOR 0x5412. */
+/** The 15-bit format string: 2 level bits + 3 mask bits + 10 BCH(15,5) bits, XOR 0x5412. */
 export function formatString(level: EcLevel, mask: number): number {
   const data = (LEVEL_BITS[level] << 3) | mask;
   let rem = data << 10;
@@ -243,7 +243,7 @@ export function formatString(level: EcLevel, mask: number): number {
   return ((data << 10) | rem) ^ 0x5412;
 }
 
-/** Координаты обеих копий строки формата, индекс массива = номер разряда (0..14). */
+/** Coordinates of both copies of the format string, array index = bit number (0..14). */
 export function formatPositions(size: number): [row: number, col: number][][] {
   const near: [number, number][] = [];
   const split: [number, number][] = [];
@@ -261,7 +261,7 @@ export function formatPositions(size: number): [row: number, col: number][][] {
 }
 
 /* ------------------------------------------------------------------ */
-/* 1. Битовый поток данных                                             */
+/* 1. Data bit stream                                                  */
 /* ------------------------------------------------------------------ */
 
 function buildDataStream(text: string, dataCodewords: number) {
@@ -308,7 +308,7 @@ function buildDataStream(text: string, dataCodewords: number) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 2. Блоки Рида — Соломона и чередование                              */
+/* 2. Reed–Solomon blocks and interleaving                             */
 /* ------------------------------------------------------------------ */
 
 function buildCodewords(data: Uint8Array, version: number, level: EcLevel) {
@@ -352,7 +352,7 @@ function buildCodewords(data: Uint8Array, version: number, level: EcLevel) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 3. Служебные узлы                                                   */
+/* 3. Function patterns                                                */
 /* ------------------------------------------------------------------ */
 
 function buildFunctionPatterns(size: number, version: number): (QrModule | null)[] {
@@ -366,13 +366,13 @@ function buildFunctionPatterns(size: number, version: number): (QrModule | null)
     };
   };
 
-  // Синхронизация: чередование в строке 6 и столбце 6. Глаза перекроют лишнее.
+  // Timing: alternating modules in row 6 and column 6. The eyes will cover the excess.
   for (let i = 0; i < size; i++) {
     put(6, i, 'timing', i % 2 === 0);
     put(i, 6, 'timing', i % 2 === 0);
   }
 
-  // Три поисковых квадрата 7×7 и белые разделители вокруг них.
+  // Three 7×7 finder patterns with white separators around them.
   const origins: [number, number][] = [[0, 0], [0, size - 7], [size - 7, 0]];
   origins.forEach(([r0, c0], finderId) => {
     for (let dr = -1; dr <= 7; dr++) {
@@ -387,7 +387,7 @@ function buildFunctionPatterns(size: number, version: number): (QrModule | null)
     }
   });
 
-  // Единственный выравнивающий узел 5×5 версий 2–6.
+  // The only 5×5 alignment pattern of versions 2–6.
   if (version >= 2) {
     const center = size - 7;
     for (let dr = -2; dr <= 2; dr++) {
@@ -397,7 +397,7 @@ function buildFunctionPatterns(size: number, version: number): (QrModule | null)
     }
   }
 
-  // Место под две копии формата (значения впишем после выбора маски) и тёмный модуль.
+  // Room for two copies of the format (filled in once the mask is chosen) and the dark module.
   formatPositions(size).forEach((copy, formatCopy) =>
     copy.forEach(([r, c], formatBit) => put(r, c, 'format', false, { formatCopy, formatBit })),
   );
@@ -405,7 +405,7 @@ function buildFunctionPatterns(size: number, version: number): (QrModule | null)
   return grid;
 }
 
-/** Маршрут змейки: пары столбцов справа налево, направление чередуется, столбец 6 пропущен. */
+/** The route of the snake: pairs of columns from right to left, alternating direction, column 6 skipped. */
 function snakePath(size: number, occupied: (i: number) => boolean): number[] {
   const path: number[] = [];
   let upward = true;
@@ -424,16 +424,16 @@ function snakePath(size: number, occupied: (i: number) => boolean): number[] {
 }
 
 /* ------------------------------------------------------------------ */
-/* 4. Штрафные баллы                                                   */
+/* 4. Penalty points                                                   */
 /* ------------------------------------------------------------------ */
 
 const FINDER_LIKE_A = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
 const FINDER_LIKE_B = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
 
 /**
- * Правила 1–4 (N1 = 3, N2 = 3, N3 = 40, N4 = 10).
- * Правило 3 проверяется внутри символа: 11 модулей «1:1:3:1:1 + 4 светлых»
- * с любой стороны. Тихая зона в расчёт не берётся.
+ * Rules 1–4 (N1 = 3, N2 = 3, N3 = 40, N4 = 10).
+ * Rule 3 is checked inside the symbol: 11 modules “1:1:3:1:1 + 4 light ones”
+ * on either side. The quiet zone is not taken into account.
  */
 export function computePenalty(m: Uint8Array, size: number): PenaltyReport {
   const defects: PenaltyDefects = { runs: [], squares: [], finderLike: [], darkRatio: 0 };
@@ -482,19 +482,19 @@ export function computePenalty(m: Uint8Array, size: number): PenaltyReport {
   defects.darkRatio = dark / total;
   const n2 = defects.squares.length * 3;
   const n3 = defects.finderLike.length * 40;
-  // Целочисленно: ⌊|доля − 50 %| / 5 %⌋ · 10, без ошибок округления на границах.
+  // In integers: ⌊|share − 50%| / 5%⌋ · 10, without rounding errors at the boundaries.
   const n4 = Math.floor((Math.abs(dark * 2 - total) * 10) / total) * 10;
   return { n1, n2, n3, n4, total: n1 + n2 + n3 + n4, defects };
 }
 
 /* ------------------------------------------------------------------ */
-/* 5. Сборка                                                           */
+/* 5. Assembly                                                         */
 /* ------------------------------------------------------------------ */
 
 export interface EncodeOptions {
-  /** Принудительная маска 0..7. По умолчанию выбирается маска с наименьшим штрафом. */
+  /** Forced mask 0..7. By default the mask with the lowest penalty is chosen. */
   mask?: number;
-  /** Нижняя граница версии. */
+  /** The lowest version allowed. */
   minVersion?: number;
 }
 
@@ -564,12 +564,12 @@ export function encodeQr(text: string, level: EcLevel, options: EncodeOptions = 
   };
 }
 
-/** Отрезок потока данных, которому принадлежит модуль, или null (служебный, EC, остаток). */
+/** The piece of the data stream a module belongs to, or null (function pattern, EC, remainder). */
 export function segmentIndexOf(qr: QrCode, mod: QrModule): number {
   if (mod.type !== 'data') return -1;
   const cw = qr.codewords[mod.byteIndex];
   return qr.segmentOfBit[cw.dataIndex * 8 + (7 - mod.bitIndex)];
 }
 
-/** Сколько байт вмещает самый большой код, 177×177 клеток. */
+/** How many bytes the largest code holds, 177×177 cells. */
 export const CAPACITY: Record<EcLevel, number> = { L: 2953, M: 2331, Q: 1663, H: 1273 };

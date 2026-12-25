@@ -5,16 +5,16 @@ export type Shape = 'square' | 'round' | 'dot';
 
 export interface QrStyle {
   shape: Shape;
-  /** «Глаза» рисуются цельными кольцами или рассыпаются на те же фигуры, что и клетки. */
+  /** The eyes are drawn as solid rings or fall apart into the same shapes as the cells. */
   solidEyes: boolean;
   dark: string;
   light: string;
-  /** Сторона логотипа в клетках, 0 — без логотипа. */
+  /** The side of the logo in cells, 0 for no logo. */
   logo: number;
   image: HTMLCanvasElement | null;
 }
 
-/** Файл → холст не больше 512 пикселей. Через <img>, потому что createImageBitmap не открывает SVG. */
+/** File → a canvas of at most 512 pixels. Through <img>, because createImageBitmap does not open SVG. */
 export async function loadLogo(file: File): Promise<HTMLCanvasElement> {
   const img = new Image();
   img.src = await new Promise<string>((resolve, reject) => {
@@ -24,7 +24,7 @@ export async function loadLogo(file: File): Promise<HTMLCanvasElement> {
     reader.readAsDataURL(file);
   });
   await img.decode();
-  // У SVG без width и height собственного размера может не быть.
+  // An SVG without width and height may have no size of its own.
   const w = img.naturalWidth || 512;
   const h = img.naturalHeight || 512;
   const k = 512 / Math.max(w, h);
@@ -34,19 +34,19 @@ export async function loadLogo(file: File): Promise<HTMLCanvasElement> {
   const ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  // Если браузер запретит читать такой холст, лучше узнать здесь, чем в сканере.
+  // If the browser forbids reading such a canvas, better to learn it here than in the scanner.
   ctx.getImageData(0, 0, 1, 1);
   return canvas;
 }
 
-/** Логотип занимает целое число клеток и стоит ровно по центру. */
+/** The logo takes a whole number of cells and sits exactly in the center. */
 export function logoCells(size: number, share: number): number {
   const n = Math.round(size * share);
   if (n < 2) return 0;
   return n % 2 === size % 2 ? n : n + 1;
 }
 
-/** Клетки под логотипом: сканер видит на их месте не то, что записано. */
+/** Cells under the logo: the scanner sees something other than what is stored there. */
 export function logoLayer(size: number, logo: number): DamageLayer {
   const layer = emptyDamage(size);
   const from = (size - logo) / 2 + QUIET_ZONE;
@@ -68,7 +68,7 @@ function ring(ctx: CanvasRenderingContext2D, x: number, y: number, e: number, ro
   ctx.fill();
 }
 
-/** Запасной логотип: диск с треугольником «пуск». */
+/** The fallback logo: a disc with a “play” triangle. */
 function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, style: QrStyle) {
   const c = s / 2;
   ctx.fillStyle = style.dark;
@@ -83,7 +83,7 @@ function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, s: number
   ctx.fill();
 }
 
-/** Рисует оформленный код. Той же функцией готовится кадр для сканера. */
+/** Draws the styled code. The frame for the scanner is made by the same function. */
 export function drawStyled(ctx: CanvasRenderingContext2D, qr: QrCode, style: QrStyle, ox: number, oy: number, cell: number) {
   const { size } = qr;
   const from = (size - style.logo) / 2;
@@ -119,7 +119,7 @@ export function drawStyled(ctx: CanvasRenderingContext2D, qr: QrCode, style: QrS
   }
 }
 
-/** Яркость цвета по WCAG. */
+/** Color luminance as defined by WCAG. */
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const v = parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -128,12 +128,12 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** Отношение яркостей фона и клеток. Меньше 1 — клетки светлее фона. */
+/** Contrast between the background and the cells. Below 1 the cells are lighter than the background. */
 export const contrast = (dark: string, light: string) => (luminance(light) + 0.05) / (luminance(dark) + 0.05);
 
 const PX = 6;
 
-/** Размытие, шум и неровный свет: снимок камеры никогда не бывает таким чистым, как рисунок. */
+/** Blur, noise and uneven light: a camera shot is never as clean as a drawing. */
 function roughen(img: ImageData, seed: number) {
   const { data, width, height } = img;
   const src = new Uint8ClampedArray(data);
@@ -161,7 +161,7 @@ function roughen(img: ImageData, seed: number) {
   }
 }
 
-/** Три кадра с дефектами съёмки: камера тоже смотрит не один раз и не под одним углом. */
+/** Three frames with shooting defects: a camera also looks more than once and from more than one angle. */
 export function photograph(qr: QrCode, style: QrStyle): ImageData[] {
   const side = (qr.size + QUIET_ZONE * 2) * PX;
   const canvas = document.createElement('canvas');

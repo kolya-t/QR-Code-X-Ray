@@ -1,7 +1,7 @@
 /**
- * Повреждения живут на сетке модулей вместе с тихой зоной: сторона = size + 8.
- * Одна ячейка — одна операция. Сканер, счётчик кодовых слов и холст читают
- * одну и ту же сетку, поэтому показанное всегда равно проверенному.
+ * Damage lives on the grid of modules together with the quiet zone: side = size + 8.
+ * One cell holds one operation. The scanner, the codeword counter and the canvas
+ * read the same grid, so what is shown always equals what is checked.
  */
 import type { Text } from '../lib/lang';
 import { formatPositions, formatString, EC_LEVELS, QUIET_ZONE, type QrCode } from './encoder';
@@ -27,7 +27,7 @@ export const emptyDamage = (size: number): DamageLayer => {
 
 export const isClean = (d: DamageLayer) => d.cells.every((v) => v === 0);
 
-/** Матрица символа в рамке тихой зоны. */
+/** The matrix of the symbol framed by the quiet zone. */
 export function frameMatrix(matrix: Uint8Array, size: number): Uint8Array {
   const side = sideOf(size);
   const out = new Uint8Array(side * side);
@@ -47,7 +47,7 @@ export function applyDamage(framed: Uint8Array, damage: DamageLayer): Uint8Array
   return out;
 }
 
-/** Переносит повреждения на символ другого размера с сохранением относительных координат. */
+/** Moves the damage to a symbol of another size and keeps relative coordinates. */
 export function resampleDamage(d: DamageLayer, size: number): DamageLayer {
   const side = sideOf(size);
   if (d.side === side) return d;
@@ -65,7 +65,7 @@ export function resampleDamage(d: DamageLayer, size: number): DamageLayer {
   return { side, cells };
 }
 
-/** Закрашивает круг кисти. Координаты в модулях, дробные, от угла тихой зоны. */
+/** Paints a disc of the brush. Coordinates are fractional modules from the corner of the quiet zone. */
 export function paintDisc(d: DamageLayer, x: number, y: number, diameter: number, op: Op, touched?: Set<number>) {
   const radius = diameter / 2;
   const { side, cells } = d;
@@ -75,7 +75,7 @@ export function paintDisc(d: DamageLayer, x: number, y: number, diameter: number
       if (!under && Math.hypot(c + 0.5 - x, r + 0.5 - y) > radius) continue;
       const i = r * side + c;
       if (op === Op.Invert) {
-        // За один мазок модуль переворачивается один раз, иначе кисть мерцает.
+        // A module flips once per stroke, otherwise the brush would flicker.
         if (touched?.has(i)) continue;
         touched?.add(i);
         cells[i] = invertOp(cells[i]);
@@ -94,7 +94,7 @@ function fillRect(d: DamageLayer, row: number, col: number, height: number, widt
 }
 
 /* ------------------------------------------------------------------ */
-/* Готовые атаки                                                       */
+/* Ready-made attacks                                                  */
 /* ------------------------------------------------------------------ */
 
 function centerRect(size: number, height: number, width: number, base = emptyDamage(size)): DamageLayer {
@@ -104,12 +104,12 @@ function centerRect(size: number, height: number, width: number, base = emptyDam
 }
 
 /**
- * Белый вырез по центру: прямоугольник (почти квадрат), который портит долю
- * кодовых слов, самую близкую к share. Запас уровня коррекции измеряется
- * именно в кодовых словах, а не в площади.
+ * A white cut-out in the center: a rectangle (almost a square) that damages
+ * a share of codewords closest to share. The spare of a correction level is
+ * measured in codewords, not in area.
  *
- * Если уровень в сумме выдерживает share, вырез не должен переполнить и ни один
- * отдельный блок: пятно ложится на блоки неравномерно, а запас у каждого свой.
+ * If the level withstands share in total, the cut-out must not overflow any
+ * single block either: a stain hits blocks unevenly, and each has its own spare.
  */
 export function cutCenter(qr: QrCode, share = 0.25): { damage: DamageLayer; width: number; height: number; bad: number } {
   const total = qr.codewords.length;
@@ -121,7 +121,7 @@ export function cutCenter(qr: QrCode, share = 0.25): { damage: DamageLayer; widt
     return perBlock.every((n, i) => n <= qr.blocks[i].correctable);
   };
   let best = { damage: centerRect(qr.size, 1, 1), width: 1, height: 1, bad: 1 };
-  // Дальше size − 14 вырез задел бы сами «глаза».
+  // Beyond size − 14 the cut-out would touch the eyes themselves.
   for (let e = 3; e < qr.size - 14; e += 2) {
     for (const [height, width] of [[e - 2, e], [e, e]]) {
       const damage = centerRect(qr.size, height, width);
@@ -133,7 +133,7 @@ export function cutCenter(qr: QrCode, share = 0.25): { damage: DamageLayer; widt
   return best;
 }
 
-/** Штамп логотипа для главного стенда: одинаковая доля стороны при любом уровне. */
+/** The logo stamp of the workbench: the same share of the side at any level. */
 export const stampEdge = (size: number) => 2 * Math.round((size * 0.26 - 1) / 2) + 1;
 export const stampLogo = (size: number, base?: DamageLayer) => centerRect(size, stampEdge(size), stampEdge(size), base);
 
@@ -158,10 +158,10 @@ export function fillQuietZone(size: number): DamageLayer {
 }
 
 /* ------------------------------------------------------------------ */
-/* Диагностика                                                         */
+/* Diagnosis                                                           */
 /* ------------------------------------------------------------------ */
 
-/** Кодовые слова, в которых хотя бы один бит читается неверно. */
+/** Codewords in which at least one bit is read wrong. */
 export function damagedCodewords(qr: QrCode, damage: DamageLayer): Set<number> {
   const framed = frameMatrix(qr.matrix, qr.size);
   const seen = applyDamage(framed, damage);
@@ -180,20 +180,20 @@ function wrongCodewords(qr: QrCode, framed: Uint8Array, seen: Uint8Array): Set<n
 }
 
 export interface Diagnosis {
-  /** Модулей, цвет которых изменился. */
+  /** Modules whose color has changed. */
   flippedModules: number;
-  /** Модулей, по которым прошла кисть, но цвет случайно совпал. */
+  /** Modules the brush went over without changing their color. */
   harmlessModules: number;
   badCodewords: Set<number>;
   badData: number;
   badEc: number;
   perBlock: { bad: number; limit: number }[];
   correctable: number;
-  /** Причины отказа, самая вероятная — первой. */
+  /** Reasons for the failure, the most likely one first. */
   causes: Cause[];
 }
 
-/** Причина обычными словами и то, что к ней добавит инженер. */
+/** The reason in plain words and what an engineer would add to it. */
 export interface Cause {
   plain: Text;
   deep: Text;
@@ -220,7 +220,7 @@ const plural = (n: number, one: string, few: string, many: string) => {
   return many;
 };
 
-/** Держит ли поисковый квадрат пропорцию 1:1:3:1:1 на трёх строках и трёх столбцах ядра. */
+/** Whether a finder pattern keeps the ratio 1:1:3:1:1 in three rows and three columns of its core. */
 function finderIntact(at: (r: number, c: number) => number, size: number, id: number): boolean {
   const r0 = id === 2 ? size - 7 : 0;
   const c0 = id === 1 ? size - 7 : 0;
@@ -260,10 +260,10 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
   }
 
   const causes: Cause[] = [];
-  /** Порядок: обычными словами (ru, en), затем подробность (ru, en). */
+  /** Order: plain words (ru, en), then the detail (ru, en). */
   const add = (ru: string, en: string, deepRu: string, deepEn: string) => causes.push({ plain: { ru, en }, deep: { ru: deepRu, en: deepEn } });
 
-  // Тихая зона: насколько залито кольцо шириной 4 модуля.
+  // Quiet zone: how much of the ring 4 modules wide is filled.
   let quietDark = 0;
   for (let r = 0; r < side; r++) {
     for (let c = 0; c < side; c++) {
@@ -298,7 +298,7 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
     );
   }
 
-  // Формат: каждая копия читается, если ближайшая из 32 строк не дальше 3 бит и верна.
+  // Format: a copy is readable if the nearest of the 32 strings is at most 3 bits away and correct.
   const copies = formatPositions(size).map((copy) =>
     copy.reduce((acc, [r, c], bit) => acc | (at(r, c) << bit), 0),
   );
@@ -344,8 +344,8 @@ export function diagnose(qr: QrCode, damage: DamageLayer): Diagnosis {
     );
   }
 
-  // Задетые, но не уничтоженные узлы. Сами по себе отказа не гарантируют,
-  // поэтому стоят последними и показываются, только если декодер не справился.
+  // Patterns that are hit but not destroyed. They do not guarantee a failure,
+  // so they come last and are shown only if the decoder has failed.
   let alignment = 0;
   const edges = [0, 0, 0];
   for (const m of qr.modules) {

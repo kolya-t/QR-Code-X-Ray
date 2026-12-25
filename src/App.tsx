@@ -45,7 +45,7 @@ export function App() {
     );
   }
 
-  // Пока ввод недопустим, стенд продолжает работать с последним удачным кодом.
+  // While the input is not valid, the workbench keeps the last code that worked.
   const last = useRef<QrCode | null>(null);
   last.current = attempt !== null && !(attempt instanceof QrCapacityError) ? attempt : (last.current ?? encodeQr('HELLO QR', level));
   const qr = last.current;

@@ -8,7 +8,7 @@ export const plural = (n: number, one: string, few: string, many: string) => {
   return many;
 };
 
-/** Английское число с существительным: 1 byte, 2 bytes. */
+/** An English number with a noun: 1 byte, 2 bytes. */
 export const en = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export const words = (n: number, t: Translate) => t(`${n} ${plural(n, 'слово', 'слова', 'слов')}`, en(n, 'codeword'));

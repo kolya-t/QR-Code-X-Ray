@@ -7,11 +7,11 @@ interface Props {
   title: string;
   note: string;
   children: ReactNode;
-  /** Вводный текст раздела: две-три фразы. */
+  /** The intro of the section: two or three sentences. */
   lead: ReactNode;
-  /** Инженерные подробности раздела: термины и формулы, которых нет во вводном тексте. */
+  /** Engineering details of the section: terms and formulas the intro does not mention. */
   deep: ReactNode;
-  /** Если задан, раздел идёт в две колонки: слева children, справа заголовок, текст и aside. */
+  /** If set, the section has two columns: children on the left, heading, text and aside on the right. */
   aside?: ReactNode;
 }
 

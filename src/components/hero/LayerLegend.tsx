@@ -12,7 +12,7 @@ const LAYERS: { term: Text; title: Text; color: string; types: ModuleType[] }[] 
   { term: { ru: 'слова Рида — Соломона', en: 'Reed–Solomon codewords' }, title: { ru: 'Запас на случай потерь', en: 'Spare, in case of loss' }, color: EC, types: ['ec'] },
 ];
 
-/** Легенда слоёв: цвет и сколько модулей он занимает в текущем символе. */
+/** The legend: a color and how many modules it takes in the current symbol. */
 export const LayerLegend = memo(function LayerLegend({ qr }: { qr: QrCode }) {
   const t = useT();
   const total = qr.modules.length;

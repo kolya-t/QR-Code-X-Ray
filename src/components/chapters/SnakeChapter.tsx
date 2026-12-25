@@ -16,7 +16,7 @@ interface Token {
   sub: string;
   color: string;
   title: string;
-  /** Группы по 8 модулей (у заголовка 4), в порядке старшинства разрядов. */
+  /** Groups of 8 modules (4 in the header), most significant bit first. */
   parts: number[][];
   wide?: boolean;
 }
@@ -49,7 +49,7 @@ function tokenize(qr: QrCode, t: Translate): Token[] {
   return out;
 }
 
-/** Номера шагов змейки, свёрнутые в непрерывные отрезки: «37–40 и 65–68». */
+/** Snake step numbers folded into continuous ranges: “37–40 and 65–68”. */
 function steps(qr: QrCode, part: number[], t: Translate): string {
   const orders = part.map((i) => qr.modules[i].orderIndex + 1);
   const ranges: [number, number][] = [];
@@ -83,12 +83,12 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
       modules.forEach((m) => {
         const base = TYPE_COLOR[m.type];
         const onPath = m.orderIndex >= 0;
-        // Зазор в один пиксель между клетками: модули можно считать глазами.
+        // A gap of one pixel between cells: the modules can be counted by eye.
         ctx.fillStyle = mix(WHITE, base, onPath ? (m.value ? 0.26 : 0.09) : m.value ? 0.5 : 0.1);
         ctx.fillRect(g.ox + m.col * g.cell, g.oy + m.row * g.cell, g.cell - 1, g.cell - 1);
       });
 
-      // Маршрут. Соседние модули соединены сплошной линией, прыжок через служебный узел — пунктиром.
+      // The route. Neighbors are joined by a solid line, jumps over function patterns by a dashed one.
       ctx.lineWidth = Math.max(1, g.cell * 0.09);
       for (const [from, to, color] of [
         [0, path.findIndex((i) => modules[i].type !== 'data'), DATA],
@@ -111,7 +111,7 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
         ctx.setLineDash([]);
       }
 
-      // Направление каждой пары столбцов: вверх или вниз.
+      // The direction of each pair of columns: up or down.
       ctx.font = `500 ${Math.max(11, g.cell * 0.85)}px "IBM Plex Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -135,7 +135,7 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
         up = !up;
       }
 
-      // Бегущие стрелки.
+      // Running arrows.
       const gap = 13;
       const shift = reduced ? 4 : (now / 1000) * 9;
       for (let k = shift % gap; k < path.length - 1; k += gap) {
@@ -143,7 +143,7 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
         const f = k - i;
         const [x0, y0] = center(path[i]);
         const [x1, y1] = center(path[i + 1]);
-        // Общее направление берём по столбцу, а не по зигзагу внутри пары.
+        // The direction is taken along the column, not along the zigzag inside a pair.
         const ahead = center(path[Math.min(path.length - 1, i + 2)]);
         const behind = center(path[Math.max(0, i - 1)]);
         const angle = Math.atan2(ahead[1] - behind[1], ahead[0] - behind[0]);
@@ -162,7 +162,7 @@ export function SnakeChapter({ qr }: { qr: QrCode }) {
         ctx.restore();
       }
 
-      // Выбранный символ.
+      // The selected character.
       ctx.font = `600 ${Math.round(g.cell * 0.66)}px "IBM Plex Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

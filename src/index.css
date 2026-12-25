@@ -22,7 +22,7 @@
   }
   html {
     scroll-behavior: smooth;
-    /* 44px панели разделов и воздух под ней */
+    /* 44px of the section bar and some air below it */
     scroll-padding-top: 60px;
   }
   body {
@@ -51,7 +51,7 @@
   }
 }
 
-/* Ползунок: линейка с прямоугольным движком. */
+/* Slider: a ruler with a rectangular thumb. */
 .slider {
   appearance: none;
   width: 100%;

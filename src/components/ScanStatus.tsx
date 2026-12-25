@@ -8,11 +8,11 @@ interface Props {
   scan: ScanResult | null;
   expected: string;
   info: Diagnosis;
-  /** Символ ещё собирается: сканеру показывать нечего. */
+  /** The symbol is still being built: there is nothing to scan yet. */
   pending?: boolean;
-  /** Причина, которой не видно по повреждениям: цвет или форма клеток. */
+  /** A reason the damage does not show: the color or the shape of the cells. */
   reason?: Text;
-  /** Оговорка к удачному чтению. */
+  /** A caveat to a successful scan. */
   note?: Text;
 }
 
@@ -29,7 +29,7 @@ export function ScanStatus({ scan, expected, info, pending, reason, note }: Prop
   const tone = pending || !scan ? 'bg-panel text-ink border-rule' : reads ? 'bg-ec text-white border-ec' : 'bg-damage text-white border-damage';
 
   let cause: string;
-  /** Строка для инженера: что именно сообщил или исправил декодер. */
+  /** The line for engineers: what the decoder reported or fixed. */
   let deep = t('Сканер: ZXing, собранный в WebAssembly.', 'Scanner: ZXing compiled to WebAssembly.');
   const fixed = info.badCodewords.size;
   if (pending) cause = t('Сканер подключится, когда код будет готов.', 'The scanner kicks in once the code is finished.');

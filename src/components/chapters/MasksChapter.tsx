@@ -35,7 +35,7 @@ const RULES: { rule: Rule; title: Text; note: Text; score: (p: PenaltyReport) =>
   },
 ];
 
-/** Матрица бледным тоном и поверх неё — модули, за которые начислен штраф. */
+/** The matrix in a pale tone with the penalized modules on top. */
 function useDefectDraw(qr: QrCode, matrix: Uint8Array, penalty: PenaltyReport, rule: Rule): Draw {
   return useCallback(
     (ctx, w, h, dpr) => {
@@ -93,7 +93,7 @@ function Thumb({ qr, mask }: { qr: QrCode; mask: number }) {
   return <Canvas draw={draw} label={t(`Код с маской ${mask}`, `Code with mask ${mask}`)} className="block aspect-square w-full bg-white" />;
 }
 
-/** Те же формулы словами. */
+/** The same formulas in words. */
 const MASK_WORDS: Text[] = [
   { ru: 'в шахматном порядке', en: 'checkerboard' },
   { ru: 'каждая вторая строка', en: 'every other row' },
@@ -111,7 +111,7 @@ export function MasksChapter({ qr, onText }: { qr: QrCode; onText: (t: string) =
   const [selected, setSelected] = useState(qr.mask);
   const t = useT();
   const [rule, setRule] = useState<Rule>(2);
-  // Что было в поле до «плохого случая», чтобы это можно было вернуть.
+  // What the field held before the bad case, so that it can be brought back.
   const before = useRef('HELLO QR');
   useEffect(() => setSelected(qr.mask), [qr]);
 

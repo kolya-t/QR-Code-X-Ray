@@ -1,7 +1,7 @@
 /**
- * Data Matrix ECC 200, символ 14×14: код с банок и лекарств для сравнения с QR
- * в разделе 01. Умеет ровно то, что там нужно: цифры, один размер, 8 байт данных
- * и 10 байт Рида — Соломона.
+ * Data Matrix ECC 200, 14×14 symbol: the code from cans and medicine, compared
+ * with QR in section 01. It does only what is needed there: digits, one size,
+ * 8 data bytes and 10 Reed–Solomon bytes.
  */
 
 export const DM_SIZE = 14;
@@ -11,11 +11,11 @@ const EC_BYTES = 10;
 
 export interface DmCell {
   dark: boolean;
-  /** frame — сплошные стороны, ticks — пунктирные. */
+  /** frame is the solid sides, ticks the dashed ones. */
   kind: 'frame' | 'ticks' | 'data' | 'ec' | 'fill';
 }
 
-/** Умножение в поле GF(256) с полиномом 0x12D: у QR-кода другой, 0x11D. */
+/** Multiplication in GF(256) with the polynomial 0x12D: QR uses another one, 0x11D. */
 function mul(a: number, b: number): number {
   let r = 0;
   for (let x = a, y = b; y; y >>= 1) {
@@ -26,7 +26,7 @@ function mul(a: number, b: number): number {
 }
 
 function ecBytes(data: number[]): number[] {
-  // Порождающий полином с корнями α¹…α¹⁰, старший коэффициент первым.
+  // Generator polynomial with roots α¹…α¹⁰, leading coefficient first.
   let gen = [1];
   for (let i = 0, root = 2; i < EC_BYTES; i++, root = mul(root, 2)) {
     gen = [...gen, 0].map((c, k) => c ^ (k ? mul(gen[k - 1], root) : 0));
@@ -39,7 +39,7 @@ function ecBytes(data: number[]): number[] {
   return rest;
 }
 
-/** Пары цифр занимают по байту: число + 130. Остаток добивают байтом 129. */
+/** Pairs of digits take a byte each: the number + 130. The rest is filled with byte 129. */
 export function dmCodewords(digits: string): number[] {
   const data: number[] = [];
   for (let i = 0; i < digits.length; ) {
@@ -57,7 +57,7 @@ export function dmCodewords(digits: string): number[] {
   return [...data, ...ecBytes(data)];
 }
 
-/** Раскладка по стандарту: каждый байт — фигура из 8 клеток, фигуры идут по диагоналям. */
+/** Placement by the standard: each byte is a shape of 8 cells, and shapes go along diagonals. */
 function placement(): Int16Array {
   const n = INNER;
   const map = new Int16Array(n * n).fill(-1);
@@ -79,7 +79,7 @@ function placement(): Int16Array {
   let r = 4;
   let c = 0;
   do {
-    // Угловая фигура, которая бывает у этого размера.
+    // The corner shape that occurs at this size.
     if (r === n && c === 0) shape([[n - 1, 0], [n - 1, 1], [n - 1, 2], [0, n - 2], [0, n - 1], [1, n - 1], [2, n - 1], [3, n - 1]]);
     do {
       if (r < n && c >= 0 && map[r * n + c] < 0) utah(r, c);
@@ -109,7 +109,7 @@ export function encodeDataMatrix(digits: string): DmCell[] {
     if (row === 0) return { dark: col % 2 === 0, kind: 'ticks' };
     if (col === DM_SIZE - 1) return { dark: row % 2 === 1, kind: 'ticks' };
     const bit = map[(row - 1) * INNER + col - 1];
-    // Незанятый правый нижний угол заполняют шахматкой.
+    // The unused bottom right corner is filled with a checkerboard.
     if (bit < 0) return { dark: (row + col) % 2 === 0, kind: 'fill' };
     const word = bit >> 3;
     return { dark: ((words[word] >> (7 - (bit & 7))) & 1) === 1, kind: word < DATA_BYTES ? 'data' : 'ec' };

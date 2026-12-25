@@ -48,7 +48,7 @@ interface Props {
   onLevel: (level: EcLevel) => void;
 }
 
-/** Модуль, с которого начинается осмотр: первый бит первой буквы. */
+/** The module the X-ray starts from: the first bit of the first letter. */
 const firstLetter = (qr: QrCode) => moduleOfDataBit(qr, 12);
 
 export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Props) {
@@ -57,7 +57,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
   const [mode, setMode] = useState<Mode>('break');
   const [xray, setXray] = useState<Record<Mode, boolean>>({ inspect: true, build: true, break: false });
 
-  /* --- инспектор --- */
+  /* --- inspector --- */
   const [picked, setPicked] = useState<number | null>(null);
   const [hovering, setHovering] = useState(false);
   const [mapHover, setMapHover] = useState<number | null>(null);
@@ -65,14 +65,14 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
   const described = useMemo(() => describeModule(qr, index, t), [qr, index, t]);
   useEffect(() => setPicked(null), [qr.size, qr.text]);
 
-  /* --- повреждения --- */
+  /* --- damage --- */
   const [source, setSource] = useState<DamageLayer>(() => emptyDamage(qr.size));
   const [history, setHistory] = useState<DamageLayer[]>([]);
   const [brush, setBrush] = useState<Brush>('white');
   const [brushSize, setBrushSize] = useState(3);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
-  // Мазки сохраняются в исходном виде и пересчитываются под новый размер символа:
-  // можно закрасить код на уровне H и переключиться на L, чтобы сравнить.
+  // Strokes are kept as painted and resampled for the new symbol size:
+  // you can paint at level H and switch to L to compare.
   const damage = useMemo(() => resampleDamage(source, qr.size), [source, qr.size]);
   const clean = useMemo(() => isClean(damage), [damage]);
   const info = useMemo(() => diagnose(qr, damage), [qr, damage]);
@@ -82,7 +82,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
     setSource(next);
   };
 
-  /* --- сборка --- */
+  /* --- build --- */
   const clock = useMemo(() => new BuildClock(buildTimeline(qr)), [qr]);
   const [built, setBuilt] = useState(false);
   const lastNow = useRef(0);
@@ -96,7 +96,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
     return clock.subscribe(sync);
   }, [mode, clock, reduced]);
 
-  /* --- сканер --- */
+  /* --- scanner --- */
   const side = sideOf(qr.size);
   const showingBuild = mode === 'build';
   const seen = useMemo(
@@ -106,7 +106,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
   const cleanInfo = useMemo(() => diagnose(qr, emptyDamage(qr.size)), [qr]);
   const scan = useScan(seen, side);
 
-  /* --- холст --- */
+  /* --- canvas --- */
   const drawStill = useCallback<Draw>(
     (ctx, w, h, dpr) => {
       ctx.fillStyle = WHITE;
@@ -149,7 +149,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
     [qr, clock, xray.build],
   );
 
-  /* --- указатель --- */
+  /* --- pointer --- */
   const locate = (e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }) => {
     const box = e.currentTarget.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
@@ -232,7 +232,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
     <div
       className="grid gap-x-6 gap-y-5 md:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,20rem)] 2xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)_minmax(0,23rem)]"
     >
-      {/* Управление */}
+      {/* Controls */}
       <div className="order-3 flex flex-col border border-rule bg-panel p-4 md:order-none md:col-start-1 md:row-start-1">
         <label htmlFor="message" className="text-[15px] font-semibold">{t('Сообщение', 'Message')}</label>
         <textarea
@@ -286,7 +286,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
         <CodewordMap qr={qr} bad={showingBuild ? cleanInfo.badCodewords : info.badCodewords} onHover={setMapHover} />
       </div>
 
-      {/* Холст */}
+      {/* Canvas */}
       <div className="order-1 md:order-none md:sticky md:top-15 md:col-start-2 md:row-span-2 md:row-start-1 md:self-start xl:static xl:row-span-1">
         <Segmented label={t('Режим работы', 'Mode')} value={mode} options={MODES.map((m) => ({ value: m.value, label: modeLabel(pick(t, m.title), pick(t, m.note)) }))} onChange={changeMode} />
         <div className="mt-3 flex justify-center">
@@ -308,7 +308,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
           />
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
-          {/* Главное действие: стереть середину, а как только код повреждён — вернуть его целым. */}
+          {/* The main action: erase the middle, and once the code is damaged, restore it. */}
           {!showingBuild && !clean && (
             <Button strong onClick={() => commit(emptyDamage(qr.size))} className="min-w-44">{t('Вернуть целый код', 'Restore the code')}</Button>
           )}
@@ -324,7 +324,7 @@ export function HeroQrWorkbench({ qr, draft, level, error, onText, onLevel }: Pr
         </div>
       </div>
 
-      {/* Панель режима */}
+      {/* Mode panel */}
       <div className="order-2 flex flex-col border border-rule bg-panel p-4 md:order-none md:col-start-1 md:row-start-2 xl:col-start-3 xl:row-start-1">
         <label className="mb-4 flex cursor-pointer items-center gap-2.5 border-b border-rule pb-3 text-[15px]">
           <input

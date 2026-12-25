@@ -1,13 +1,13 @@
 /**
- * Настоящий сканер ZXing-C++ (пакет zxing-wasm) поверх картинки. Одна и та же
- * функция работает в тестах и в интерфейсе: сканер видит только пиксели
- * и ничего не знает о том, как код был построен.
+ * The real ZXing-C++ scanner (package zxing-wasm) on top of a picture. The same
+ * function works in the tests and in the interface: the scanner sees only pixels
+ * and knows nothing about how the code was built.
  */
 import { prepareZXingModule, type ZXingReaderModule } from 'zxing-wasm/reader';
 
 type Options = Parameters<ZXingReaderModule['readBarcodesFromPixmap']>[3];
 
-/** Числа — номера вариантов в ZXing: 0 — порог по участкам, автоматическая кодировка, обычный текст. */
+/** The numbers are ZXing options: 0 is a local threshold, automatic encoding, plain text. */
 const OPTIONS: Options = {
   formats: 'QRCode',
   tryHarder: true,
@@ -31,12 +31,12 @@ const OPTIONS: Options = {
 
 let zxing: ZXingReaderModule | null = null;
 
-/** Сканер написан на C++ и собран в WebAssembly: до первого чтения его нужно загрузить. */
+/** The scanner is written in C++ and compiled to WebAssembly: it has to be loaded before the first scan. */
 export async function loadScanner(wasmBinary: ArrayBuffer): Promise<void> {
   zxing = await prepareZXingModule({ overrides: { wasmBinary }, fireImmediately: true });
 }
 
-/** ZXing просят прочитать картинку один раз и сразу: обёртка пакета делает то же самое, но асинхронно. */
+/** ZXing is asked to read the picture once and right away: the package wrapper does the same, but asynchronously. */
 function read(gray: Uint8Array, width: number, height: number, options: Options): string | null {
   if (!zxing) throw new Error('Сканер ещё не загружен');
   const at = zxing._malloc(gray.length);
@@ -44,20 +44,20 @@ function read(gray: Uint8Array, width: number, height: number, options: Options)
   const found = zxing.readBarcodesFromPixmap(at, width, height, options);
   zxing._free(at);
   const bytes = found.size() > 0 ? found.get(0)!.bytes : null;
-  // Кодировку в QR-код не пишут, её угадывают. Мы всегда записываем UTF-8.
+  // A QR code does not name its encoding, so scanners guess it. We always write UTF-8.
   const text = bytes?.length ? new TextDecoder().decode(bytes) : null;
   found.delete();
   return text;
 }
 
 export interface Shot {
-  /** Пикселей на модуль. */
+  /** Pixels per module. */
   scale: number;
-  /** Повернуть кадр на 90°. */
+  /** Turn the frame by 90°. */
   turned: boolean;
 }
 
-/** Матрица side×side (1 — чёрный) → кадр в оттенках серого. */
+/** A side×side matrix (1 is black) → a grayscale frame. */
 function photograph(grid: Uint8Array, side: number, { scale, turned }: Shot): { gray: Uint8Array; width: number } {
   const width = side * scale;
   const gray = new Uint8Array(width * width).fill(255);
@@ -71,23 +71,23 @@ function photograph(grid: Uint8Array, side: number, { scale, turned }: Shot): { 
   return { gray, width };
 }
 
-/** Возвращает распознанный текст или null, если сканер ничего не прочитал. */
+/** Returns the decoded text, or null if the scanner read nothing. */
 export function scanGrid(grid: Uint8Array, side: number, shot: Shot = { scale: 4, turned: false }): string | null {
   const { gray, width } = photograph(grid, side, shot);
   return read(gray, width, width, OPTIONS);
 }
 
-/** Готовый кадр RGBA: им пользуется раздел о стиле. negative — искать светлые клетки на тёмном. */
+/** A ready RGBA frame, used by the style section. negative: look for light cells on dark. */
 export function scanFrame(data: Uint8ClampedArray, width: number, negative = false): string | null {
   const gray = new Uint8Array(width * (data.length / 4 / width));
   for (let i = 0; i < gray.length; i++) {
-    // Глаз и камера ярче всего видят зелёный, поэтому доли разные.
+    // The eye and the camera see green as the brightest, so the shares differ.
     gray[i] = (306 * data[i * 4] + 601 * data[i * 4 + 1] + 117 * data[i * 4 + 2] + 512) >> 10;
   }
   return read(gray, width, gray.length / width, { ...OPTIONS, tryInvert: negative });
 }
 
-/** Коды других видов: ими проверяются рисунки штрихкода и Data Matrix. */
+/** Other kinds of codes: used to check the drawings of the barcode and Data Matrix. */
 export function scanOther(format: 'EAN-13' | 'DataMatrix', gray: Uint8Array, width: number): string | null {
   return read(gray, width, gray.length / width, { ...OPTIONS, formats: format });
 }

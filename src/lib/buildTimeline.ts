@@ -11,7 +11,7 @@ export interface Stage {
 export interface Timeline {
   stages: Stage[];
   duration: number;
-  /** Число бит данных на маршруте: дальше идут биты Рида — Соломона. */
+  /** The number of data bits on the route: Reed–Solomon bits follow. */
   dataBits: number;
 }
 
@@ -33,7 +33,7 @@ export function buildTimeline(qr: QrCode): Timeline {
   return { stages, duration: t, dataBits };
 }
 
-/** Сколько модулей змейка уложила к моменту t (дробное число). */
+/** How many modules the snake has laid down by the moment t (a fraction). */
 export function flowPosition(qr: QrCode, tl: Timeline, t: number): number {
   const data = tl.stages[3];
   const ec = tl.stages[4];
@@ -47,14 +47,14 @@ const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const easeOut = (v: number) => 1 - (1 - v) ** 3;
 const TRAIL = 30;
 
-/** Кадр сборки. Чистая функция времени: перемотка в любую точку даёт точный кадр. */
+/** One frame of the build. A pure function of time: seeking to any point gives the exact frame. */
 export function drawBuild(ctx: Ctx, g: Geometry, qr: QrCode, tl: Timeline, t: number, xray: boolean) {
   const { size, modules, path } = qr;
   const [finder, timing, reserve, , , mask, format] = tl.stages;
   const p = (s: Stage) => clamp((t - s.start) / (s.end - s.start));
   const tone = (i: number, dark: boolean) => (xray ? xrayColor(modules[i].type, dark) : dark ? INK : WHITE);
 
-  // Пустая миллиметровка на месте будущего символа.
+  // An empty grid in place of the future symbol.
   ctx.strokeStyle = mix(WHITE, RULE, 0.55);
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -69,12 +69,12 @@ export function drawBuild(ctx: Ctx, g: Geometry, qr: QrCode, tl: Timeline, t: nu
   const tp = p(timing);
   const rp = p(reserve);
   const gp = p(format);
-  // Маска: первая половина этапа — точки на модулях, которые перевернутся; затем щелчок.
+  // The mask: dots on the modules about to flip for the first half of the stage, then a click.
   const mp = p(mask);
   const preview = clamp(mp / 0.35);
   const flip = clamp((mp - 0.6) / 0.22);
 
-  // «Глаза» опускаются по очереди, как печать.
+  // The eyes land one after another, like a stamp.
   for (let id = 0; id < 3; id++) {
     const k = easeOut(clamp(fp * 3 - id));
     if (k <= 0) continue;
@@ -109,7 +109,7 @@ export function drawBuild(ctx: Ctx, g: Geometry, qr: QrCode, tl: Timeline, t: nu
     }
   });
 
-  // Поток битов.
+  // The stream of bits.
   const pos = flowPosition(qr, tl, t);
   const placed = Math.min(path.length, Math.floor(pos));
   const flowing = pos > 0 && pos < path.length;
@@ -121,7 +121,7 @@ export function drawBuild(ctx: Ctx, g: Geometry, qr: QrCode, tl: Timeline, t: nu
     let color = tone(i, dark);
     const age = pos - order;
     if (flowing && age < TRAIL) {
-      // Свежие биты ярче: поток видно без размытия и свечений.
+      // Fresh bits are brighter: the stream is visible without blur or glow.
       const heat = 1 - age / TRAIL;
       const bright = m.type === 'ec' ? '#4FB79B' : '#4C9BE8';
       color = dark ? mix(color, bright, heat * 0.75) : mix(color, bright, heat * 0.45);
@@ -175,7 +175,7 @@ export function drawBuild(ctx: Ctx, g: Geometry, qr: QrCode, tl: Timeline, t: nu
   }
 }
 
-/** Часы сборки: время живёт вне React, чтобы холст рисовал 60 кадров в секунду. */
+/** The clock of the build: time lives outside React so that the canvas paints 60 frames per second. */
 export class BuildClock {
   t = 0;
   playing = false;
@@ -211,7 +211,7 @@ export class BuildClock {
     this.speed = speed;
     this.emit();
   }
-  /** Сдвиг на dt секунд. Вызывается раз в кадр. */
+  /** Advance by dt seconds. Called once per frame. */
   tick(dt: number) {
     if (!this.playing) return;
     this.t = Math.min(this.timeline.duration, this.t + dt * this.speed);

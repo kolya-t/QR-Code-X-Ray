@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { pick, useT, type Lang, type Text } from '../lib/lang';
 
-/** id пустой — верх страницы. Номер есть только у разделов. */
+/** An empty id is the top of the page. Only sections have a number. */
 const SECTIONS: { id: string; title: Text }[] = [
   { id: '', title: { ru: 'Обзор', en: 'Overview' } },
   { id: 'stand', title: { ru: 'Стенд', en: 'Try it' } },
@@ -15,7 +15,7 @@ const SECTIONS: { id: string; title: Text }[] = [
   { id: 'limits', title: { ru: 'Пределы', en: 'Limits' } },
 ];
 
-/** Раздел, который сейчас читают: последний, чей верх поднялся в верхнюю треть экрана. */
+/** The section being read: the last one whose top has risen into the upper third of the screen. */
 function currentSection(): string {
   if (window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
     return SECTIONS[SECTIONS.length - 1].id;
@@ -33,7 +33,7 @@ interface Props {
   onLang: (lang: Lang) => void;
 }
 
-/** Панель, которая остаётся наверху при прокрутке: разделы и язык. */
+/** The bar that stays at the top while scrolling: sections and language. */
 export function SectionNav({ lang, onLang }: Props) {
   const t = useT();
   const [active, setActive] = useState('');
@@ -58,7 +58,7 @@ export function SectionNav({ lang, onLang }: Props) {
     };
   }, []);
 
-  // На узком экране лента прокручивается сама, чтобы текущий раздел был виден.
+  // On a narrow screen the strip scrolls by itself to keep the current section visible.
   useEffect(() => {
     const box = strip.current;
     const link = box?.querySelector<HTMLElement>('[aria-current]');
@@ -76,7 +76,7 @@ export function SectionNav({ lang, onLang }: Props) {
     try {
       window.history.replaceState(null, '', id ? `#${id}` : window.location.pathname + window.location.search);
     } catch {
-      /* во встроенном окне адрес менять нельзя: прокрутка всё равно сработала */
+      /* an embedded frame may not change the address: scrolling works anyway */
     }
   };
 

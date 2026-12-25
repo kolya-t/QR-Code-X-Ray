@@ -25,7 +25,7 @@ const TITLES = (qr: QrCode, t: Translate): Record<string, string> => ({
   format: t('Служебная запись в двух местах', 'The format note, in two places'),
 });
 
-/** Пояснение к шагу: обычными словами и для инженера. */
+/** A note for each step: in plain words and for engineers. */
 const NOTES = (qr: QrCode, t: Translate): Record<string, { plain: string; deep: string }> => ({
   finder: {
     plain: t('Они одинаковы у всех QR-кодов. По ним камера находит код в кадре.', 'They are the same in every QR code. The camera finds the code by them.'),

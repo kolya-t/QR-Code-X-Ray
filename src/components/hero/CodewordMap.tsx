@@ -11,7 +11,7 @@ interface Props {
   onHover: (index: number | null) => void;
 }
 
-/** Все кодовые слова символа в порядке укладки: синие — данные, зелёные — Рид — Соломон. */
+/** All codewords in the order they are laid down: blue is data, green is Reed–Solomon. */
 export const CodewordMap = memo(function CodewordMap({ qr, bad, onHover }: Props) {
   const t = useT();
   const data = qr.codewords.filter((c) => c.kind === 'data').length;

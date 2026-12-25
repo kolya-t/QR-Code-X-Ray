@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-/** Состояние на время вкладки: перезагрузка страницы не стирает введённый текст и выбор. */
+/** State for the lifetime of a tab: reloading the page keeps the typed text and the choices. */
 export function useSessionState<T extends string>(key: string, initial: T, valid: (v: string) => boolean) {
   const [value, set] = useState<T>(() => {
     try {
@@ -15,7 +15,7 @@ export function useSessionState<T extends string>(key: string, initial: T, valid
     try {
       sessionStorage.setItem(key, next);
     } catch {
-      /* хранилище недоступно: работаем без него */
+      /* storage is not available: work without it */
     }
   };
   return [value, update] as const;

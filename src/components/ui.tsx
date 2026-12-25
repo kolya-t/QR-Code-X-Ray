@@ -8,7 +8,7 @@ interface SegmentedProps<T extends string | number> {
   className?: string;
 }
 
-/** Переключатель «один из нескольких». Стрелки двигают выбор, как в радиогруппе. */
+/** A “one of several” switch. Arrow keys move the choice, as in a radio group. */
 export function Segmented<T extends string | number>({ label, value, options, onChange, className = '' }: SegmentedProps<T>) {
   const move = (dir: number) => {
     const enabled = options.filter((o) => !o.disabled);
@@ -53,7 +53,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
   );
 }
 
-/** on — кнопка-переключатель, strong — главное действие рядом с кодом. */
+/** on makes it a toggle, strong marks the main action next to the code. */
 export function Button({ on, strong, className = '', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { on?: boolean; strong?: boolean }) {
   return (
     <button

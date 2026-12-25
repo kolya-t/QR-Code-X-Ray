@@ -10,7 +10,7 @@ import { Chapter } from './Chapter';
 
 const WEIGHTS = [128, 64, 32, 16, 8, 4, 2, 1];
 
-/** Знак, который получился из байтов, или null, если такой записи не существует. */
+/** The character these bytes make, or null if no such sequence exists. */
 function decode(bytes: Uint8Array): string | null {
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);

@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { useT } from '../lib/lang';
 
 /**
- * Инженерные подробности видны всегда, но выглядят иначе, чем основной текст:
- * рамка чертёжной выноски с подписью или, где мало места, строка моноширинным
- * шрифтом. Их можно пропустить и всё равно понять раздел, поэтому здесь только
- * то, чего нет в основном тексте: термины, формулы, номера и значения.
+ * Engineering details are always visible but look different from the main text:
+ * a framed callout with a label or, where space is tight, a monospaced line.
+ * A section makes sense without them, so they hold only what the main text
+ * does not say: terms, formulas, numbers and exact values.
  */
 export function EngNote({ children, className = '' }: { children: ReactNode; className?: string }) {
   const t = useT();
@@ -17,12 +17,12 @@ export function EngNote({ children, className = '' }: { children: ReactNode; cla
   );
 }
 
-/** Одна строка подробностей под абзацем. */
+/** One line of details under a paragraph. */
 export function EngLine({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <p className={`border-l border-ink pl-2.5 font-mono text-[13px] leading-normal text-muted ${className}`}>{children}</p>;
 }
 
-/** Термин стандарта рядом с обычным названием. */
+/** A term of the standard next to the plain name. */
 export function Term({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <span className={`font-mono text-[13px] text-muted ${className}`}>{children}</span>;
 }

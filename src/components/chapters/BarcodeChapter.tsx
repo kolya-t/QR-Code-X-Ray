@@ -19,7 +19,7 @@ const HEIGHT = 40;
 
 type Scratch = 'none' | 'across' | 'along';
 
-/** Полоса царапины: доля стороны, одинаковая для обоих кодов. */
+/** The scratch: a share of the side, the same for both codes. */
 const SCRATCH = { from: 0.42, to: 0.5 };
 
 function Barcode({ digits, wrong, scratch = 'none', height = HEIGHT }: { digits: readonly number[]; wrong?: ReadonlySet<number>; scratch?: Scratch; height?: number }) {
@@ -46,7 +46,7 @@ function Barcode({ digits, wrong, scratch = 'none', height = HEIGHT }: { digits:
   );
 }
 
-/** Луч сканера проходит код на разной высоте: хватает одной целой строки. */
+/** The scan line crosses the code at different heights: one intact row is enough. */
 function scanBarcode(digits: readonly number[], scratch: Scratch): boolean {
   const bars = encodeEan13(digits);
   for (let y = 0.5; y < HEIGHT; y++) {

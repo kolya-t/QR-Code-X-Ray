@@ -2,13 +2,13 @@ import { createContext, useContext } from 'react';
 
 export type Lang = 'ru' | 'en';
 
-/** Фраза на двух языках для мест, где перевод выбирают позже: причины отказа, списки. */
+/** A phrase in two languages for places where the translation is chosen later: failure reasons, lists. */
 export interface Text {
   ru: string;
   en: string;
 }
 
-/** t('по-русски', 'in English') — обе версии стоят рядом с местом, где они видны. */
+/** t('по-русски', 'in English'): both versions sit right where they are shown. */
 export type Translate = <X>(ru: X, en: X) => X;
 
 export const TRANSLATE: Record<Lang, Translate> = {

@@ -1,16 +1,16 @@
 /**
- * Поле Галуа GF(256) и коды Рида — Соломона для QR (ISO/IEC 18004).
+ * The Galois field GF(256) and Reed–Solomon codes for QR (ISO/IEC 18004).
  *
- * Элементы поля — байты 0..255, понимаемые как полиномы степени < 8 над GF(2).
- * Сложение — XOR. Умножение — умножение полиномов по модулю примитивного
- * полинома x^8 + x^4 + x^3 + x^2 + 1 (0x11D). Образующий элемент α = 2.
+ * Elements of the field are bytes 0..255 seen as polynomials of degree < 8 over GF(2).
+ * Addition is XOR. Multiplication is polynomial multiplication modulo the primitive
+ * polynomial x^8 + x^4 + x^3 + x^2 + 1 (0x11D). The generator element is α = 2.
  */
 
 export const PRIMITIVE_POLYNOMIAL = 0x11d;
 
-/** EXP[i] = α^i. Таблица удвоена, чтобы не брать индекс по модулю 255 при умножении. */
+/** EXP[i] = α^i. The table is doubled to avoid taking the index modulo 255 when multiplying. */
 const EXP = new Uint8Array(512);
-/** LOG[α^i] = i. Значение LOG[0] не определено и никогда не читается. */
+/** LOG[α^i] = i. The value of LOG[0] is undefined and never read. */
 const LOG = new Uint8Array(256);
 
 {
@@ -37,7 +37,7 @@ export function gfDiv(a: number, b: number): number {
   return EXP[LOG[a] + 255 - LOG[b]];
 }
 
-/** α^power, показатель берётся по модулю 255. */
+/** α^power, the exponent is taken modulo 255. */
 export function gfPow(power: number): number {
   return EXP[((power % 255) + 255) % 255];
 }
@@ -47,14 +47,14 @@ export function gfLog(value: number): number {
   return LOG[value];
 }
 
-/** Значение полинома в точке x (схема Горнера). Коэффициенты от старшего к младшему. */
+/** The value of a polynomial at x (Horner's scheme). Coefficients from highest to lowest. */
 export function polyEval(poly: ArrayLike<number>, x: number): number {
   let y = 0;
   for (let i = 0; i < poly.length; i++) y = gfMul(y, x) ^ poly[i];
   return y;
 }
 
-/** Произведение полиномов, коэффициенты от старшего к младшему. */
+/** The product of polynomials, coefficients from highest to lowest. */
 export function polyMul(a: ArrayLike<number>, b: ArrayLike<number>): Uint8Array {
   const out = new Uint8Array(a.length + b.length - 1);
   for (let i = 0; i < a.length; i++) {
@@ -65,7 +65,7 @@ export function polyMul(a: ArrayLike<number>, b: ArrayLike<number>): Uint8Array 
 
 const generatorCache = new Map<number, Uint8Array>();
 
-/** Порождающий полином g(x) = (x − α^0)(x − α^1)…(x − α^(degree−1)). */
+/** The generator polynomial g(x) = (x − α^0)(x − α^1)…(x − α^(degree−1)). */
 export function generatorPolynomial(degree: number): Uint8Array {
   const cached = generatorCache.get(degree);
   if (cached) return cached;
@@ -75,7 +75,7 @@ export function generatorPolynomial(degree: number): Uint8Array {
   return g;
 }
 
-/** Байты коррекции: остаток от деления data(x)·x^ecCount на g(x). */
+/** Correction bytes: the remainder of data(x)·x^ecCount divided by g(x). */
 export function reedSolomonEncode(data: ArrayLike<number>, ecCount: number): Uint8Array {
   const g = generatorPolynomial(ecCount);
   const rem = new Uint8Array(ecCount);
@@ -91,8 +91,8 @@ export function reedSolomonEncode(data: ArrayLike<number>, ecCount: number): Uin
 }
 
 /**
- * Синдромы принятого блока (данные + EC). Все нули ⇔ слово делится на g(x),
- * то есть ошибок нет.
+ * Syndromes of a received block (data + EC). All zeros ⇔ the word is divisible
+ * by g(x), so there are no errors.
  */
 export function syndromes(block: ArrayLike<number>, ecCount: number): Uint8Array {
   const s = new Uint8Array(ecCount);

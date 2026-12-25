@@ -6,7 +6,7 @@ const DATA_VALUES = [5, 3, 7];
 const SUM = 15;
 const ALL = [...DATA_VALUES, SUM];
 
-/** Простейший запас: сумма. Возвращает одну потерю и бессильна против двух. */
+/** The simplest spare: a sum. It brings back one loss and is helpless against two. */
 export function SpareSum() {
   const t = useT();
   const [erased, setErased] = useState<ReadonlySet<number>>(new Set([1]));

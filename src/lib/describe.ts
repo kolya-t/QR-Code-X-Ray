@@ -5,7 +5,7 @@ import { bytes, en, plural } from './words';
 
 const byteMaps = new WeakMap<QrCode, Int32Array>();
 
-/** Индекс модуля, в котором лежит бит потока данных (до чередования блоков). */
+/** The module that holds a bit of the data stream (before the blocks are interleaved). */
 export function moduleOfDataBit(qr: QrCode, bit: number): number {
   let map = byteMaps.get(qr);
   if (!map) {
@@ -28,17 +28,17 @@ export const showChar = (c: string) => (c === ' ' ? '␣' : c === '\n' ? '↵' :
 export interface Description {
   title: string;
   text: string;
-  /** Как это называется в стандарте и что стоит знать инженеру сверх основного текста. */
+  /** What the standard calls it and what an engineer should know beyond the main text. */
   term: string;
   deep: string;
   color: string;
-  /** Вся логическая группа модуля. */
+  /** The whole logical group of the module. */
   group: number[];
-  /** Родственные модули: остальные байты той же буквы. */
+  /** Related modules: the other bytes of the same letter. */
   related: number[];
-  /** Биты группы, если группа — число: по порядку от старшего к младшему. */
+  /** Bits of the group if the group is a number, most significant bit first. */
   bits?: { value: number; index: number }[];
-  /** Числовое значение группы, если в ней ровно байт. */
+  /** The numeric value of the group if it holds exactly one byte. */
   value?: number;
 }
 
@@ -48,10 +48,10 @@ const FINDER_TITLES: Text[] = [
   { ru: 'Левый нижний «глаз»', en: 'Bottom-left eye' },
 ];
 
-/** Обычными словами: заголовок и текст. Затем для инженера: термин стандарта и то, чего в тексте нет. */
+/** In plain words: title and text. Then for engineers: the term and what the text does not say. */
 type Copy = [title: string, text: string, term: string, deep: string];
 
-/** Что это за модуль. */
+/** What this module is. */
 export function describeModule(qr: QrCode, index: number, t: Translate): Description {
   const mod = qr.modules[index];
   const color = TYPE_COLOR[mod.type];
@@ -298,7 +298,7 @@ export function describeModule(qr: QrCode, index: number, t: Translate): Descrip
   }
 }
 
-/** Индекс модуля под точкой холста или null. Координаты — в модулях от угла тихой зоны. */
+/** The module under a point of the canvas, or null. Coordinates are in modules from the corner of the quiet zone. */
 export function moduleAt(size: number, x: number, y: number): number | null {
   const c = Math.floor(x) - QUIET_ZONE;
   const r = Math.floor(y) - QUIET_ZONE;

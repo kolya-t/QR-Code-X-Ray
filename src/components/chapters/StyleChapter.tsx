@@ -66,7 +66,7 @@ export function StyleChapter({ text }: { text: string }) {
   const [scan, setScan] = useState<ScanResult | null>(null);
   useEffect(() => {
     if (!ready) return;
-    // Кадр собирается не чаще раза за перерисовку: ползунок не должен дёргаться.
+    // The frame is built at most once per repaint, so that the slider does not stutter.
     const id = requestAnimationFrame(() => {
       const start = performance.now();
       let found: string | null = null;
@@ -123,7 +123,7 @@ export function StyleChapter({ text }: { text: string }) {
       )}
     >
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
-        {/* На узком экране код с вердиктом прилипает к верху, чтобы их было видно рядом с любой настройкой. */}
+        {/* On a narrow screen the code and the verdict stick to the top to stay next to every setting. */}
         <div className="sticky top-11 z-10 grid grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-3 self-start bg-paper py-2 sm:grid-cols-[15rem_minmax(0,1fr)] lg:top-15 lg:grid-cols-1 lg:py-0">
           <Canvas
             draw={draw}

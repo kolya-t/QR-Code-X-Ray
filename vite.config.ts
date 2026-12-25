@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  // Относительные пути: собранный сайт работает из любой папки и с любого хостинга.
+  // Relative paths: the built site works from any folder and on any host.
   base: './',
   plugins: [react(), tailwindcss()],
 });

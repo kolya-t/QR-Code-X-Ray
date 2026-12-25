@@ -4,16 +4,16 @@ import type { QrCode } from '../../qr/encoder';
 
 interface Props {
   qr: QrCode;
-  /** Индексы модулей выбранного символа. */
+  /** Module indexes of the selected character. */
   cells: number[];
   color: string;
 }
 
-/** Фигура символа крупно: биты до маски ⊕ узор маски = то, что напечатано в коде. */
+/** The character up close: bits before the mask ⊕ mask pattern = what is printed in the code. */
 export function BlockXor({ qr, cells, color }: Props) {
   const t = useT();
   const mods = cells.map((i) => qr.modules[i]);
-  // Пустые строки и столбцы между частями фигуры сжимаем, чтобы она не мельчала.
+  // Empty rows and columns between parts of the shape are squeezed so that it stays large.
   const squeeze = (values: number[]) => {
     const map = new Map<number, number>();
     let at = 0;

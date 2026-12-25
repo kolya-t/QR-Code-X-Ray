@@ -8,7 +8,7 @@ import { Button } from '../ui';
 import { Chapter } from './Chapter';
 import { SpareSum } from './SpareSum';
 
-/** y = −½x² + 4½x − 2: во всех семи точках целые значения 2, 5, 7, 8, 8, 7, 5. */
+/** y = −½x² + 4½x − 2: whole values at all seven points, 2, 5, 7, 8, 8, 7, 5. */
 const P = (x: number) => -0.5 * x * x + 4.5 * x - 2;
 const XS = [1, 2, 3, 4, 5, 6, 7];
 const NEED = 3;
@@ -18,8 +18,8 @@ const Y_MAX = 11;
 const CURVES = 11;
 
 /**
- * Отклонение возможной кривой от истинной: многочлен степени ≤ 2, равный нулю
- * во всех уцелевших точках. Три точки не оставляют свободы — остаётся ноль.
+ * How far a possible curve strays from the true one: a polynomial of degree ≤ 2
+ * that is zero at every surviving point. Three points leave no freedom, only zero.
  */
 function wobble(x: number, kept: number[], phase: number, time: number): number {
   const a = Math.sin(time * 1.1 + phase * 2.4);
@@ -105,7 +105,7 @@ export function ReedSolomonChapter({ qr }: { qr: QrCode }) {
           ctx.lineWidth = 1.5;
           ctx.stroke();
         }
-        // Куда могла бы попасть стёртая точка: пересечения пучка с её вертикалью.
+        // Where an erased point could be: the curves of the bundle crossing its vertical.
         ctx.fillStyle = DAMAGE;
         ctx.globalAlpha = 0.7 * s;
         for (const x of erased) {

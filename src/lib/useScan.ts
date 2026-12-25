@@ -8,8 +8,8 @@ export interface ScanResult {
 }
 
 /**
- * Запускает сканер на сетке модулей не чаще раза в кадр. Пока мазок идёт,
- * промежуточные сетки пропускаются, последняя всегда проверяется.
+ * Runs the scanner on the grid of modules at most once per frame. During a stroke
+ * intermediate grids are skipped, and the last one is always checked.
  */
 export function useScan(grid: Uint8Array, side: number): ScanResult | null {
   const [result, setResult] = useState<ScanResult | null>(null);

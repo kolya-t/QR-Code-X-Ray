@@ -6,7 +6,7 @@ type State = 'loading' | 'ready' | 'failed';
 let state: State = 'loading';
 const listeners = new Set<() => void>();
 
-/** В однофайловой сборке (tools/inline.py) сканер лежит прямо в странице, в обычной — рядом файлом. */
+/** In the single-file build (tools/inline.py) the scanner sits inside the page, in the regular one it is a separate file. */
 async function fetchWasm(): Promise<ArrayBuffer> {
   const inline = document.getElementById('zxing-wasm')?.textContent;
   if (inline) return Uint8Array.from(atob(inline.trim()), (c) => c.charCodeAt(0)).buffer;
@@ -27,7 +27,7 @@ fetchWasm()
     listeners.forEach((f) => f());
   });
 
-/** Пока сканер не загружен, вердикта нет: «не читается» было бы неправдой. */
+/** There is no verdict until the scanner has loaded: “does not scan” would be untrue. */
 export const useScanner = (): State =>
   useSyncExternalStore(
     (f) => {

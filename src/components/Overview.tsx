@@ -4,7 +4,7 @@ import { BCH, DATA, EC, INK, mix, STEEL, WHITE, xrayColor } from '../lib/palette
 import { encodeQr, QUIET_ZONE, type ModuleType } from '../qr/encoder';
 
 const SAMPLE = 'HELLO QR';
-/** Неразрывный пробел: пример не должен рваться между строками. */
+/** Non-breaking space: the example must not be split between lines. */
 const SHOWN = SAMPLE.replace(' ', '\u00a0');
 
 interface Part {
@@ -12,12 +12,12 @@ interface Part {
   text: Text;
   color: string;
   types: ModuleType[];
-  /** Ломаная от края нужной части до номера и дальше к подписи; единица — клетка. */
+  /** A polyline from the edge of the part to its number and on to the label; one unit is a cell. */
   from: [number, number];
   mark: [number, number];
 }
 
-/** Порядок — тот, в котором части читает сканер. */
+/** In the order the scanner reads the parts. */
 const PARTS: Part[] = [
   {
     title: { ru: 'Ориентиры', en: 'Landmarks' },
@@ -67,7 +67,7 @@ const PARTS: Part[] = [
 
 const LEAD = 6;
 
-/** Экскурс: целый код, четыре его части и порядок, в котором их читает сканер. */
+/** Overview: a whole code, its four parts and the order the scanner reads them in. */
 export function Overview() {
   const t = useT();
   const qr = useMemo(() => encodeQr(SAMPLE, 'H'), []);
@@ -103,7 +103,7 @@ export function Overview() {
           const [x0, y0] = p.from;
           const [mx, my] = p.mark;
           const row = (side * (i + 0.5)) / PARTS.length;
-          // Ступенька меньше клетки выглядит как ошибка: такую выноску ведём прямо.
+          // A step smaller than a cell looks like a mistake, so such a callout goes straight.
           const y = Math.abs(row - my) < 1 ? my : row;
           const dim = active !== null && active !== i;
           const elbow = side + LEAD * 0.4;

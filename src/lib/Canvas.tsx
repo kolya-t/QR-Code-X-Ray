@@ -4,14 +4,14 @@ export type Draw = (ctx: CanvasRenderingContext2D, width: number, height: number
 
 interface Props extends Omit<CanvasHTMLAttributes<HTMLCanvasElement>, 'width' | 'height'> {
   draw: Draw;
-  /** Перерисовывать каждый кадр, пока холст виден на экране. */
+  /** Repaint every frame while the canvas is on screen. */
   animate?: boolean;
   label: string;
 }
 
 /**
- * Холст, который сам следит за размером и плотностью пикселей.
- * Без animate рисует один раз на каждое изменение функции draw.
+ * A canvas that keeps track of its own size and pixel density.
+ * Without animate it paints once for every change of the draw function.
  */
 export function Canvas({ draw, animate = false, label, ...rest }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -58,7 +58,7 @@ export function Canvas({ draw, animate = false, label, ...rest }: Props) {
       if (visible) schedule();
     });
     view.observe(canvas);
-    // Подписи на холсте должны перерисоваться, когда догрузится IBM Plex.
+    // Labels on the canvas have to be repainted once IBM Plex has loaded.
     document.fonts?.ready.then(schedule);
 
     return () => {
